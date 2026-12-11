@@ -19,7 +19,7 @@ class AgentConfig(BaseSettings):
 
 class DatabaseConfig(BaseSettings):
     """Database configuration"""
-    url: str = "sqlite:///data/investment_office.db"
+    url: str = "sqlite+aiosqlite:///data/investment_office.db"
     echo: bool = False
     pool_size: int = 5
     max_overflow: int = 10
@@ -41,6 +41,13 @@ class SchedulerConfig(BaseSettings):
     market_hours_end: str = "15:30"
     timezone: str = "Asia/Kolkata"
     run_24_7: bool = True
+
+
+class WebConfig(BaseSettings):
+    """Web dashboard configuration"""
+    host: str = "0.0.0.0"
+    port: int = 8000
+    debug: bool = False
 
 
 class APIKeys(BaseSettings):
@@ -74,7 +81,13 @@ class Settings(BaseSettings):
     database: DatabaseConfig = DatabaseConfig()
     trading: TradingConfig = TradingConfig()
     scheduler: SchedulerConfig = SchedulerConfig()
+    web: WebConfig = WebConfig()
     api_keys: APIKeys = APIKeys()
+
+    # Alias for backward compatibility
+    @property
+    def telegram(self):
+        return self.api_keys
 
     agents: Dict[str, AgentConfig] = Field(default_factory=dict)
     debate_rounds: int = 3

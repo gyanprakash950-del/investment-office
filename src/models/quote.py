@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Optional
 
-from sqlalchemy import DateTime, Index, Numeric, String, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import Base, created_at
@@ -30,7 +30,7 @@ class Quote(Base):
 
     # Foreign key
     symbol_id: Mapped[int] = mapped_column(
-        index=True, nullable=False
+        ForeignKey("symbols.id"), index=True, nullable=False
     )
 
     # Quote metadata

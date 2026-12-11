@@ -71,16 +71,16 @@ class PaperTradingEngine:
         """Load trading cost configuration from settings."""
         tr = self.settings.trading
         self.costs = {
-            "brokerage": Decimal(str(tr.get("brokerage", 0.0003))),
-            "stt_equity_delivery": Decimal(str(tr.get("stt_equity_delivery", 0.001))),
-            "stt_equity_intraday": Decimal(str(tr.get("stt_equity_intraday", 0.00025))),
-            "stt_futures": Decimal(str(tr.get("stt_futures", 0.0001))),
-            "stt_options": Decimal(str(tr.get("stt_options", 0.0005))),
-            "exchange_txn_charge": Decimal(str(tr.get("exchange_txn_charge", 0.0000345))),
-            "sebi_turnover_fee": Decimal(str(tr.get("sebi_turnover_fee", 0.000001))),
-            "stamp_duty": Decimal(str(tr.get("stamp_duty", 0.00015))),
-            "gst": Decimal(str(tr.get("gst", 0.18))),
-            "dp_charges": Decimal(str(tr.get("dp_charges", 13.5))),
+            "brokerage": Decimal(str(getattr(tr, "brokerage", 0.0003))),
+            "stt_equity_delivery": Decimal(str(getattr(tr, "stt_equity_delivery", 0.001))),
+            "stt_equity_intraday": Decimal(str(getattr(tr, "stt_equity_intraday", 0.00025))),
+            "stt_futures": Decimal(str(getattr(tr, "stt_futures", 0.0001))),
+            "stt_options": Decimal(str(getattr(tr, "stt_options", 0.0005))),
+            "exchange_txn_charge": Decimal(str(getattr(tr, "exchange_txn_charge", 0.0000345))),
+            "sebi_turnover_fee": Decimal(str(getattr(tr, "sebi_turnover_fee", 0.000001))),
+            "stamp_duty": Decimal(str(getattr(tr, "stamp_duty", 0.00015))),
+            "gst": Decimal(str(getattr(tr, "gst", 0.18))),
+            "dp_charges": Decimal(str(getattr(tr, "dp_charges", 13.5))),
         }
 
     async def place_order(
@@ -499,6 +499,55 @@ class PaperTradingEngine:
 
         return {"passed": True}
 
+    async def update_positions_pnl(self) -> None:
+        """Update P&L for all open positions."""
+        from src.models.position import Position, PositionStatus
+        from sqlalchemy import select
+
+        result = await self.session.execute(
+            select(Position).where(
+                Position.portfolio_id == self.portfolio_id,
+                Position.status == PositionStatus.OPEN,
+            )
+        )
+        positions = result.scalars().all()
+
+        for position in positions:
+            market_price = await self._get_market_price(position.symbol_id)
+            if market_price and market_price.get("last"):
+                position.current_price = market_price["last"]
+                if position.side == PositionSide.LONG:
+                    position.unrealized_pnl = (
+                        position.current_price - position.avg_entry_price
+                    ) * position.quantity
+                else:
+                    position.unrealized_pnl = (
+                        position.avg_entry_price - position.current_price
+                    ) * position.quantity
+
+        await self.session.flush()
+
+    async def check_risk_limits(self) -> Dict[str, Any]:
+        """Check portfolio risk limits."""
+        from src.config.settings import get_settings
+        settings = get_settings()
+
+        portfolio_value = await self.get_portfolio_value()
+        positions = await self.get_positions()
+
+        # Check position concentration
+        max_position_pct = getattr(settings.trading, "max_position_size", 0.10)
+        for pos in positions:
+            pos_value = pos.quantity * (pos.current_price or pos.avg_entry_price)
+            if pos_value > portfolio_value * Decimal(str(max_position_pct)):
+                return {"passed": False, "reason": f"Position {pos.symbol_id} exceeds limit"}
+
+        # Check daily loss
+        daily_loss_pct = getattr(settings.trading, "max_daily_loss", 0.02)
+        # Simplified - would need daily P&L tracking
+
+        return {"passed": True}
+
     async def create_portfolio_snapshot(self) -> PortfolioSnapshot:
         """Create daily portfolio snapshot."""
         from datetime import date
@@ -536,3 +585,31 @@ class PaperTradingEngine:
         await self.session.flush()
 
         return snapshot
+
+    async def check_rebalancing(self) -> Dict[str, Any]:
+        """Check if portfolio needs rebalancing."""
+        # Simplified - would check sector exposure, position drift, etc.
+        return {"needs_rebalancing": False, "reason": "Not implemented"}
+
+    async def get_positions(self) -> List:
+        """Get all open positions."""
+        from src.models.position import Position, PositionStatus
+        from sqlalchemy import select
+
+        result = await self.session.execute(
+            select(Position).where(
+                Position.portfolio_id == self.portfolio_id,
+                Position.status == PositionStatus.OPEN,
+            )
+        )
+        return result.scalars().all()
+
+    async def get_portfolio_value(self, portfolio_id: Optional[int] = None) -> Decimal:
+        """Get total portfolio value."""
+        pid = portfolio_id or self.portfolio_id
+        positions = await self.get_positions()
+        invested = sum(
+            pos.quantity * (pos.current_price or pos.avg_entry_price)
+            for pos in positions
+        )
+        return self.portfolio.cash + invested

@@ -4,7 +4,7 @@ import enum
 from datetime import datetime
 from typing import Annotated, Optional
 
-from sqlalchemy import DateTime, Enum as SQLEnum, Index, Integer, String, Text
+from sqlalchemy import DateTime, Enum as SQLEnum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import Base, created_at, updated_at
@@ -119,7 +119,7 @@ class AgentMessage(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
     # Foreign key
-    decision_id: Mapped[int] = mapped_column(index=True, nullable=False)
+    decision_id: Mapped[int] = mapped_column(ForeignKey("agent_decisions.id"), index=True, nullable=False)
 
     # Sender/recipient
     sender_id: Mapped[str] = mapped_column(String(100), nullable=False, index=True)

@@ -1,7 +1,7 @@
 """FastAPI application for the Investment Office web dashboard."""
 
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+from typing import AsyncGenerator, Dict, Optional
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -25,7 +25,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     print("Shutting down Investment Office Dashboard")
 
 
-def create_app() -> FastAPI:
+def create_app(
+    trading_engine: Optional[object] = None,
+    agents: Optional[Dict] = None,
+    data_providers: Optional[Dict] = None,
+) -> FastAPI:
     """Create and configure FastAPI application."""
     settings = get_settings()
 
@@ -35,6 +39,14 @@ def create_app() -> FastAPI:
         version="1.0.0",
         lifespan=lifespan,
     )
+
+    # Store components in app state for access in routes
+    if trading_engine:
+        app.state.trading_engine = trading_engine
+    if agents:
+        app.state.agents = agents
+    if data_providers:
+        app.state.data_providers = data_providers
 
     # CORS middleware
     app.add_middleware(

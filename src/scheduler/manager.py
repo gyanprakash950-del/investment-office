@@ -199,16 +199,16 @@ class SchedulerManager:
         self,
         task_id: str,
         func: Callable,
+        *,
         hour: int = 0,
         minute: int = 0,
-        *args,
         **kwargs,
     ) -> None:
-        """Add task that runs once daily."""
+        """Add task that runs once daily (hour/minute must be keyword args)."""
         self.add_cron_task(
             task_id, func,
             f"{minute} {hour} * * *",
-            *args, **kwargs
+            **kwargs
         )
 
     def add_weekly_task(
@@ -374,8 +374,8 @@ def setup_default_tasks(
     scheduler_manager.add_daily_task(
         "run_agent_deliberation",
         run_daily_agent_deliberation,
-        agents,
         hour=7, minute=0,  # 7 AM before market
+        agents=agents,
     )
 
     scheduler_manager.add_daily_task(
@@ -401,9 +401,9 @@ def setup_default_tasks(
     scheduler_manager.add_weekly_task(
         "weekly_performance_review",
         run_weekly_performance_review,
-        trading_engine, agents, bot,
         day_of_week=4,  # Friday
         hour=17, minute=0,
+        trading_engine=trading_engine, agents=agents, bot=bot,
     )
 
 

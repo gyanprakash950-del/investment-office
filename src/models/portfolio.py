@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Optional
 
-from sqlalchemy import Date, DateTime, Index, Numeric
+from sqlalchemy import Date, DateTime, Index, Numeric, desc
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.models.base import Base, created_at
@@ -72,7 +72,7 @@ class PortfolioSnapshot(Base):
     # Constraints and indexes
     __table_args__ = (
         Index("ix_portfolio_snapshot_date", "portfolio_id", "snapshot_date"),
-        Index("ix_portfolio_snapshot_latest", "portfolio_id", "snapshot_date DESC"),
+        Index("ix_portfolio_snapshot_latest", "portfolio_id", desc("snapshot_date")),
     )
 
     def __repr__(self) -> str:

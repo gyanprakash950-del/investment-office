@@ -5,7 +5,7 @@ from datetime import datetime
 from decimal import Decimal
 from typing import Annotated, Optional
 
-from sqlalchemy import DateTime, Index, Numeric, String
+from sqlalchemy import DateTime, ForeignKey, Index, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import Base, created_at
@@ -26,9 +26,9 @@ class Trade(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
     # Foreign keys
-    order_id: Mapped[int] = mapped_column(index=True, nullable=False)
-    symbol_id: Mapped[int] = mapped_column(index=True, nullable=False)
-    position_id: Mapped[Optional[int]] = mapped_column(index=True, nullable=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id"), index=True, nullable=False)
+    symbol_id: Mapped[int] = mapped_column(ForeignKey("symbols.id"), index=True, nullable=False)
+    position_id: Mapped[Optional[int]] = mapped_column(ForeignKey("positions.id"), index=True, nullable=True)
     portfolio_id: Mapped[Optional[int]] = mapped_column(index=True, nullable=True)
 
     # Trade details

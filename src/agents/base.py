@@ -45,9 +45,9 @@ class Message:
     """Immutable message between agents."""
     id: str = field(default_factory=lambda: str(uuid4()))
     sender_id: str = ""
-    sender_role: AgentRole = AgentRole.DATA_ENGINEER
+    sender_role: AgentRole = AgentRole.FUNDAMENTAL_ANALYST
     recipient_id: str = ""
-    recipient_role: AgentRole = AgentRole.DATA_ENGINEER
+    recipient_role: AgentRole = AgentRole.FUNDAMENTAL_ANALYST
     message_type: str = "query"
     content: Dict[str, Any] = field(default_factory=dict)
     priority: int = 0

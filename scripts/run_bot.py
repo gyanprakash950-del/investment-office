@@ -8,10 +8,10 @@ import sys
 
 from src.config.settings import get_settings
 from src.data.providers import (
-    YahooProvider,
+    YahooFinanceProvider as YahooProvider,
     NSEProvider,
     AlphaVantageProvider,
-    NewsProvider,
+    NewsAPIProvider as NewsProvider,
 )
 from src.data.repository import (
     SymbolRepository,
@@ -23,14 +23,12 @@ from src.data.repository import (
     AgentRepository,
 )
 from src.trading.engine import PaperTradingEngine
-from src.trading.portfolio import PortfolioManager
+from src.trading.portfolio import Portfolio as PortfolioManager
 from src.agents import (
     CEOAgent,
     CFOAgent,
-    CTOAgent,
     RiskOfficerAgent,
     ComplianceOfficerAgent,
-    HeadOfResearchAgent,
     FundamentalAnalystAgent,
     TechnicalAnalystAgent,
     MacroAnalystAgent,
@@ -88,28 +86,71 @@ class BotRunner:
         self.data_providers["news"] = NewsProvider()
 
         for name, provider in self.data_providers.items():
-            try:
-                await provider.initialize()
-                logger.info(f"Provider {name} initialized")
-            except Exception as e:
-                logger.error(f"Failed to initialize provider {name}: {e}")
+            logger.info(f"Provider {name} created")
+
+        # Create aggregated fetch functions for scheduler
+        async def fetch_all_quotes():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_all_quotes"):
+                    await provider.fetch_all_quotes()
+
+        async def fetch_index_quotes():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_index_quotes"):
+                    await provider.fetch_index_quotes()
+
+        async def fetch_fundamentals():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_fundamentals"):
+                    await provider.fetch_fundamentals()
+
+        async def fetch_news():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_news"):
+                    await provider.fetch_news()
+
+        async def fetch_macro():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_macro"):
+                    await provider.fetch_macro()
+
+        async def fetch_option_chain():
+            for provider in self.data_providers.values():
+                if hasattr(provider, "fetch_option_chain"):
+                    await provider.fetch_option_chain()
+
+        # Attach to data_providers for scheduler access
+        self.data_providers["fetch_all_quotes"] = fetch_all_quotes
+        self.data_providers["fetch_index_quotes"] = fetch_index_quotes
+        self.data_providers["fetch_fundamentals"] = fetch_fundamentals
+        self.data_providers["fetch_news"] = fetch_news
+        self.data_providers["fetch_macro"] = fetch_macro
+        self.data_providers["fetch_option_chain"] = fetch_option_chain
 
     async def _init_trading(self) -> None:
         """Initialize trading engine and portfolio manager."""
         logger.info("Initializing trading engine...")
 
-        from sqlalchemy.ext.asyncio import create_async_engine
+        from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
         from src.models.base import Base
+        from decimal import Decimal
 
         engine = create_async_engine(settings.database.url, echo=settings.database.echo)
+        session = AsyncSession(engine)
 
-        self.portfolio_manager = PortfolioManager(engine)
+        # Create portfolio with initial capital
+        initial_capital = Decimal(str(settings.trading.initial_capital))
+        self.portfolio_manager = PortfolioManager(
+            portfolio_id=1,
+            cash=initial_capital,
+            initial_capital=initial_capital,
+        )
         self.trading_engine = PaperTradingEngine(
-            portfolio_manager=self.portfolio_manager,
-            settings=settings.trading,
+            session=session,
+            portfolio_id=1,
+            initial_capital=initial_capital,
         )
 
-        await self.trading_engine.initialize()
         logger.info("Trading engine initialized")
 
     async def _init_agents(self) -> None:
@@ -121,43 +162,43 @@ class BotRunner:
         from sqlalchemy import select
 
         engine = create_async_engine(settings.database.url, echo=settings.database.echo)
+        session = AsyncSession(engine)
 
-        async with AsyncSession(engine) as session:
-            result = await session.execute(select(AgentModel).where(AgentModel.is_active == True))
+        async with session as s:
+            result = await s.execute(select(AgentModel).where(AgentModel.is_active == True))
             agent_models = result.scalars().all()
 
-        agent_classes = {
-            "ceo": CEOAgent,
-            "cfo": CFOAgent,
-            "cto": CTOAgent,
-            "risk_officer": RiskOfficerAgent,
-            "compliance_officer": ComplianceOfficerAgent,
-            "head_of_research": HeadOfResearchAgent,
-            "fundamental_analyst": FundamentalAnalystAgent,
-            "technical_analyst": TechnicalAnalystAgent,
-            "macro_analyst": MacroAnalystAgent,
-            "head_of_trading": HeadOfTradingAgent,
-            "execution_trader": ExecutionTraderAgent,
-            "portfolio_manager": PortfolioManagerAgent,
-        }
-
+        # Create agent instances with minimal parameters
         for agent_model in agent_models:
-            cls = agent_classes.get(agent_model.agent_id)
-            if cls:
-                agent = cls(
-                    agent_id=agent_model.agent_id,
-                    name=agent_model.name,
-                    role=agent_model.role,
-                    hierarchy_level=agent_model.hierarchy_level,
-                    voting_weight=agent_model.voting_weight,
-                    veto_power=agent_model.veto_power,
-                    supervisor_id=agent_model.supervisor_id,
-                    personality=agent_model.personality,
-                    system_prompt=agent_model.system_prompt,
-                    trading_engine=self.trading_engine,
-                    data_providers=self.data_providers,
-                )
-                self.agents[agent_model.agent_id] = agent
+            agent_id = agent_model.agent_id
+            try:
+                if agent_id == "ceo":
+                    agent = CEOAgent()
+                elif agent_id == "cfo":
+                    agent = CFOAgent()
+                elif agent_id == "risk_officer":
+                    agent = RiskOfficerAgent()
+                elif agent_id == "compliance_officer":
+                    agent = ComplianceOfficerAgent()
+                elif agent_id == "fundamental_analyst":
+                    agent = FundamentalAnalystAgent()
+                elif agent_id == "technical_analyst":
+                    agent = TechnicalAnalystAgent()
+                elif agent_id == "macro_analyst":
+                    agent = MacroAnalystAgent()
+                elif agent_id == "head_of_trading":
+                    agent = HeadOfTradingAgent()
+                elif agent_id == "execution_trader":
+                    agent = ExecutionTraderAgent()
+                elif agent_id == "portfolio_manager":
+                    agent = PortfolioManagerAgent()
+                else:
+                    continue
+
+                self.agents[agent_id] = agent
+                logger.info(f"Created agent: {agent_id}")
+            except Exception as e:
+                logger.error(f"Failed to create agent {agent_id}: {e}")
 
         # Build hierarchy
         for agent in self.agents.values():
@@ -230,9 +271,14 @@ async def main() -> None:
     """Main entry point."""
     runner = BotRunner()
 
-    loop = asyncio.get_event_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, runner.signal_handler, sig, None)
+    # Register signal handlers (Windows-compatible)
+    try:
+        loop = asyncio.get_event_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, runner.signal_handler, sig, None)
+    except NotImplementedError:
+        # Windows doesn't support add_signal_handler
+        pass
 
     try:
         await runner.initialize()

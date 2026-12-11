@@ -60,7 +60,7 @@ class AuditLog(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     before_state: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON
     after_state: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON
-    metadata: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON
+    meta_data: Mapped[Optional[str]] = mapped_column(Text, nullable=True)  # JSON
 
     # Context
     ip_address: Mapped[Optional[str]] = mapped_column(String(45), nullable=True)

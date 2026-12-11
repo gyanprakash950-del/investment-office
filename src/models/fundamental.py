@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Optional
 
-from sqlalchemy import Date, DateTime, Index, Numeric, String, UniqueConstraint
+from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.models.base import Base, created_at
@@ -34,7 +34,7 @@ class Fundamental(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
 
     # Foreign key
-    symbol_id: Mapped[int] = mapped_column(index=True, nullable=False)
+    symbol_id: Mapped[int] = mapped_column(ForeignKey("symbols.id"), index=True, nullable=False)
 
     # Period info
     period_type: Mapped[PeriodType] = mapped_column(index=True, nullable=False)

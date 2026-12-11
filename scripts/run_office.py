@@ -10,10 +10,10 @@ from contextlib import asynccontextmanager
 from src.config.settings import get_settings
 from src.scheduler.manager import scheduler_manager, setup_default_tasks
 from src.data.providers import (
-    YahooProvider,
+    YahooFinanceProvider as YahooProvider,
     NSEProvider,
     AlphaVantageProvider,
-    NewsProvider,
+    NewsAPIProvider as NewsProvider,
 )
 from src.data.repository import (
     SymbolRepository,
@@ -25,14 +25,12 @@ from src.data.repository import (
     AgentRepository,
 )
 from src.trading.engine import PaperTradingEngine
-from src.trading.portfolio import PortfolioManager
+from src.trading.portfolio import Portfolio as PortfolioManager
 from src.agents import (
     CEOAgent,
     CFOAgent,
-    CTOAgent,
     RiskOfficerAgent,
     ComplianceOfficerAgent,
-    HeadOfResearchAgent,
     FundamentalAnalystAgent,
     TechnicalAnalystAgent,
     MacroAnalystAgent,
@@ -98,13 +96,8 @@ class InvestmentOffice:
         self.data_providers["alpha_vantage"] = AlphaVantageProvider()
         self.data_providers["news"] = NewsProvider()
 
-        # Initialize all providers
         for name, provider in self.data_providers.items():
-            try:
-                await provider.initialize()
-                logger.info(f"Provider {name} initialized")
-            except Exception as e:
-                logger.error(f"Failed to initialize provider {name}: {e}")
+            logger.info(f"Provider {name} created")
 
         # Create aggregated fetch functions
         async def fetch_all_quotes():
@@ -148,68 +141,74 @@ class InvestmentOffice:
         """Initialize trading engine and portfolio manager."""
         logger.info("Initializing trading engine...")
 
-        from sqlalchemy.ext.asyncio import create_async_engine
+        from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
         from src.models.base import Base
+        from decimal import Decimal
 
         engine = create_async_engine(settings.database.url, echo=settings.database.echo)
+        session = AsyncSession(engine)
 
-        self.portfolio_manager = PortfolioManager(engine)
+        # Create portfolio with initial capital
+        initial_capital = Decimal(str(settings.trading.initial_capital))
+        self.portfolio_manager = PortfolioManager(
+            portfolio_id=1,
+            cash=initial_capital,
+            initial_capital=initial_capital,
+        )
         self.trading_engine = PaperTradingEngine(
-            portfolio_manager=self.portfolio_manager,
-            settings=settings.trading,
+            session=session,
+            portfolio_id=1,
+            initial_capital=initial_capital,
         )
 
-        await self.trading_engine.initialize()
         logger.info("Trading engine initialized")
 
     async def _init_agents(self) -> None:
         """Initialize all agents."""
         logger.info("Initializing agents...")
 
-        # Load agents from database
         from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
         from src.models.agent import Agent as AgentModel
         from sqlalchemy import select
 
         engine = create_async_engine(settings.database.url, echo=settings.database.echo)
+        session = AsyncSession(engine)
 
-        async with AsyncSession(engine) as session:
-            result = await session.execute(select(AgentModel).where(AgentModel.is_active == True))
+        async with session as s:
+            result = await s.execute(select(AgentModel).where(AgentModel.is_active == True))
             agent_models = result.scalars().all()
 
-        # Create agent instances
-        agent_classes = {
-            "ceo": CEOAgent,
-            "cfo": CFOAgent,
-            "cto": CTOAgent,
-            "risk_officer": RiskOfficerAgent,
-            "compliance_officer": ComplianceOfficerAgent,
-            "head_of_research": HeadOfResearchAgent,
-            "fundamental_analyst": FundamentalAnalystAgent,
-            "technical_analyst": TechnicalAnalystAgent,
-            "macro_analyst": MacroAnalystAgent,
-            "head_of_trading": HeadOfTradingAgent,
-            "execution_trader": ExecutionTraderAgent,
-            "portfolio_manager": PortfolioManagerAgent,
-        }
-
+        # Create agent instances with minimal parameters
         for agent_model in agent_models:
-            cls = agent_classes.get(agent_model.agent_id)
-            if cls:
-                agent = cls(
-                    agent_id=agent_model.agent_id,
-                    name=agent_model.name,
-                    role=agent_model.role,
-                    hierarchy_level=agent_model.hierarchy_level,
-                    voting_weight=agent_model.voting_weight,
-                    veto_power=agent_model.veto_power,
-                    supervisor_id=agent_model.supervisor_id,
-                    personality=agent_model.personality,
-                    system_prompt=agent_model.system_prompt,
-                    trading_engine=self.trading_engine,
-                    data_providers=self.data_providers,
-                )
-                self.agents[agent_model.agent_id] = agent
+            agent_id = agent_model.agent_id
+            try:
+                if agent_id == "ceo":
+                    agent = CEOAgent()
+                elif agent_id == "cfo":
+                    agent = CFOAgent()
+                elif agent_id == "risk_officer":
+                    agent = RiskOfficerAgent()
+                elif agent_id == "compliance_officer":
+                    agent = ComplianceOfficerAgent()
+                elif agent_id == "fundamental_analyst":
+                    agent = FundamentalAnalystAgent()
+                elif agent_id == "technical_analyst":
+                    agent = TechnicalAnalystAgent()
+                elif agent_id == "macro_analyst":
+                    agent = MacroAnalystAgent()
+                elif agent_id == "head_of_trading":
+                    agent = HeadOfTradingAgent()
+                elif agent_id == "execution_trader":
+                    agent = ExecutionTraderAgent()
+                elif agent_id == "portfolio_manager":
+                    agent = PortfolioManagerAgent()
+                else:
+                    continue
+
+                self.agents[agent_id] = agent
+                logger.info(f"Created agent: {agent_id}")
+            except Exception as e:
+                logger.error(f"Failed to create agent {agent_id}: {e}")
 
         # Build hierarchy
         for agent in self.agents.values():
@@ -255,16 +254,22 @@ class InvestmentOffice:
         """Initialize Telegram bot."""
         logger.info("Initializing Telegram bot...")
 
-        if settings.telegram.bot_token and settings.telegram.chat_id:
+        if (settings.api_keys.telegram_bot_token and
+            settings.api_keys.telegram_bot_token != "your_bot_token_from_botfather" and
+            settings.api_keys.telegram_chat_id):
             self.telegram_bot = TelegramBot(
-                token=settings.telegram.bot_token,
-                chat_id=settings.telegram.chat_id,
+                token=settings.api_keys.telegram_bot_token,
+                chat_id=settings.api_keys.telegram_chat_id,
                 trading_engine=self.trading_engine,
                 agents=self.agents,
                 data_providers=self.data_providers,
             )
-            await self.telegram_bot.initialize()
-            logger.info("Telegram bot initialized")
+            try:
+                await self.telegram_bot.initialize()
+                logger.info("Telegram bot initialized")
+            except Exception as e:
+                logger.error(f"Failed to initialize Telegram bot: {e}")
+                self.telegram_bot = None
         else:
             logger.warning("Telegram bot token or chat_id not configured, skipping bot")
 
@@ -329,10 +334,14 @@ async def main() -> None:
     """Main entry point."""
     office = InvestmentOffice()
 
-    # Register signal handlers
-    loop = asyncio.get_event_loop()
-    for sig in (signal.SIGTERM, signal.SIGINT):
-        loop.add_signal_handler(sig, office.signal_handler, sig, None)
+    # Register signal handlers (Windows-compatible)
+    try:
+        loop = asyncio.get_event_loop()
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            loop.add_signal_handler(sig, office.signal_handler, sig, None)
+    except NotImplementedError:
+        # Windows doesn't support add_signal_handler
+        pass
 
     try:
         await office.initialize()

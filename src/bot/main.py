@@ -16,15 +16,16 @@ from telegram.ext import (
 
 from src.config.settings import get_settings
 from src.bot.handlers import (
-    portfolio_handler,
-    positions_handler,
-    orders_handler,
-    trades_handler,
-    agents_handler,
-    research_handler,
-    market_handler,
-    settings_handler,
-    help_handler,
+    start as help_start,
+    help as help_help,
+    portfolio as portfolio_handler,
+    positions as positions_handler,
+    orders as orders_handler,
+    trades as trades_handler,
+    agents as agents_handler,
+    research as research_handler,
+    market as market_handler,
+    settings as settings_handler,
 )
 
 
@@ -34,14 +35,25 @@ logger = logging.getLogger(__name__)
 class TelegramBot:
     """Telegram bot for interacting with the Investment Office."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        token: Optional[str] = None,
+        chat_id: Optional[str] = None,
+        trading_engine: Optional[object] = None,
+        agents: Optional[Dict] = None,
+        data_providers: Optional[Dict] = None,
+    ) -> None:
         self.settings = get_settings()
         self.application: Optional[Application] = None
-        self._chat_id = self.settings.api_keys.telegram_chat_id
+        self._chat_id = chat_id or self.settings.api_keys.telegram_chat_id
+        self._token = token or self.settings.api_keys.telegram_bot_token
+        self.trading_engine = trading_engine
+        self.agents = agents
+        self.data_providers = data_providers
 
     async def initialize(self) -> None:
         """Initialize the bot application."""
-        token = self.settings.api_keys.telegram_bot_token
+        token = self._token
         if not token:
             raise ValueError("TELEGRAM_BOT_TOKEN not configured")
 
@@ -61,16 +73,16 @@ class TelegramBot:
         app = self.application
 
         # Command handlers
-        app.add_handler(CommandHandler("start", help_handler.start))
-        app.add_handler(CommandHandler("help", help_handler.help))
-        app.add_handler(CommandHandler("portfolio", portfolio_handler.portfolio))
-        app.add_handler(CommandHandler("positions", positions_handler.positions))
-        app.add_handler(CommandHandler("orders", orders_handler.orders))
-        app.add_handler(CommandHandler("trades", trades_handler.trades))
-        app.add_handler(CommandHandler("agents", agents_handler.agents))
-        app.add_handler(CommandHandler("research", research_handler.research))
-        app.add_handler(CommandHandler("market", market_handler.market))
-        app.add_handler(CommandHandler("settings", settings_handler.settings))
+        app.add_handler(CommandHandler("start", help_start))
+        app.add_handler(CommandHandler("help", help_help))
+        app.add_handler(CommandHandler("portfolio", portfolio_handler))
+        app.add_handler(CommandHandler("positions", positions_handler))
+        app.add_handler(CommandHandler("orders", orders_handler))
+        app.add_handler(CommandHandler("trades", trades_handler))
+        app.add_handler(CommandHandler("agents", agents_handler))
+        app.add_handler(CommandHandler("research", research_handler))
+        app.add_handler(CommandHandler("market", market_handler))
+        app.add_handler(CommandHandler("settings", settings_handler))
 
         # Callback query handlers (for inline keyboards)
         app.add_handler(CallbackQueryHandler(self._handle_callback))

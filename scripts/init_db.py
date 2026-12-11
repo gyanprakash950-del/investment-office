@@ -11,7 +11,7 @@ from src.config.settings import get_settings
 from src.models.base import Base
 from src.models import (
     Symbol, Quote, Fundamental, Position, Order, Trade,
-    PortfolioSnapshot, AgentDecision, AgentMessage, Agent,
+    PortfolioSnapshot, AgentDecision, AgentMessage, AgentModel,
     ResearchReport, NewsItem, MacroIndicator, AuditLog, Strategy
 )
 
