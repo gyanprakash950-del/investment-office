@@ -1,0 +1,138 @@
+# Trading Rules & Risk Parameters
+# All values in INR unless specified
+
+trading_rules:
+  # ===== CAPITAL & POSITION SIZING =====
+  capital:
+    initial: 1000000
+    currency: "INR"
+    max_leverage: 1.0
+
+  position_sizing:
+    method: "kelly_fraction"
+    max_single_position: 0.10
+    max_sector_exposure: 0.30
+    max_theme_exposure: 0.20
+    max_correlation_cluster: 0.25
+    min_position_size: 5000
+    max_positions: 30
+
+  # ===== RISK LIMITS =====
+  risk_limits:
+    daily_loss_limit: 0.02
+    weekly_loss_limit: 0.05
+    monthly_loss_limit: 0.10
+    max_drawdown: 0.15
+    var_limit_95: 0.03
+    var_limit_99: 0.05
+    max_concentration: 0.15
+
+  # ===== ENTRY RULES =====
+  entry:
+    require_fundamental_thesis: true
+    require_technical_confirmation: false
+    require_macro_alignment: false
+    min_conviction_score: 60
+    min_risk_reward: 2.0
+    max_entry_slippage: 0.005
+    entry_order_type: "limit"
+    entry_time_limit_minutes: 30
+
+  # ===== EXIT RULES =====
+  exit:
+    stop_loss_pct: 0.08
+    trailing_stop_pct: 0.05
+    take_profit_tiers:
+      - target: 0.15
+        size: 0.30
+      - target: 0.30
+        size: 0.30
+      - target: 0.50
+        size: 0.40
+    max_hold_days: 365
+    exit_order_type: "market"
+
+  # ===== EXECUTION =====
+  execution:
+    slice_large_orders: true
+    slice_threshold_pct: 0.02
+    twap_slices: 10
+    vwap_participation: 0.10
+    max_market_impact_bps: 50
+    allow_after_hours: false
+    allow_pre_market: false
+
+  # ===== COSTS (INDIAN MARKET) =====
+  costs:
+    brokerage: 0.0003
+    stt_equity_delivery: 0.001
+    stt_equity_intraday: 0.00025
+    stt_futures: 0.0001
+    stt_options: 0.0005
+    exchange_txn_charge: 0.0000345
+    sebi_turnover_fee: 0.000001
+    stamp_duty: 0.00015
+    gst: 0.18
+    dp_charges: 13.5
+
+  # ===== PORTFOLIO MANAGEMENT =====
+  portfolio:
+    rebalance_frequency: "monthly"
+    rebalance_threshold: 0.05
+    tax_loss_harvesting: true
+    dividend_reinvestment: true
+    corporate_action_handling: "auto"
+
+  # ===== COMPLIANCE (RBI/SEBI) =====
+  compliance:
+    single_stock_limit: 0.10
+    promoter_holding_check: true
+    fii_fpi_limit_check: true
+    trading_window_closure:
+      - "quarterly_results_48h_before"
+      - "quarterly_results_24h_after"
+      - "material_event_announcement"
+    restricted_list_check: true
+    pre_clearance_required: false
+    shareholding_disclosure_threshold: 0.05
+    bulk_deal_threshold: 0.005
+    block_deal_threshold: 0.05
+    margin_initial: 0.20
+    margin_maintenance: 0.15
+
+  # ===== STRATEGY ALLOCATION =====
+  strategies:
+    core_fundamental:
+      allocation: 0.50
+      description: "Long-term fundamental holdings (6-24 months)"
+      max_positions: 15
+      min_holding_days: 180
+    tactical_momentum:
+      allocation: 0.25
+      description: "Medium-term momentum/trend (1-6 months)"
+      max_positions: 10
+      min_holding_days: 20
+    event_driven:
+      allocation: 0.15
+      description: "Earnings, corporate actions, policy events (1-30 days)"
+      max_positions: 5
+      min_holding_days: 1
+    macro_thematic:
+      allocation: 0.10
+      description: "Macro themes - rate cycles, commodity, currency (3-12 months)"
+      max_positions: 5
+      min_holding_days: 90
+
+  # ===== MARKET REGIME FILTERS =====
+  regime_filters:
+    enable_regime_detection: true
+    bear_market:
+      reduce_exposure: 0.50
+      tighten_stops: 0.05
+      pause_new_entries: false
+    high_volatility:
+      reduce_position_size: 0.75
+      widen_stops: 1.5
+    low_liquidity:
+      reduce_position_size: 0.50
+      use_limit_only: true

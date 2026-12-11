@@ -1,0 +1,245 @@
+# Data Source Configuration - All Free/Legal Sources
+# Priority order for failover
+
+data_sources:
+  # ===== INDIAN EQUITIES =====
+  nse:
+    name: "National Stock Exchange of India"
+    base_url: "https://www.nseindia.com/api"
+    endpoints:
+      equity_quote: "/quote-equity?symbol={symbol}"
+      index_quote: "/equity-stockIndices?index={index}"
+      option_chain: "/option-chain-indices?symbol={symbol}"
+      equity_derivatives: "/quote-derivative?symbol={symbol}"
+      market_status: "/marketStatus"
+      pre_open: "/market-data-pre-open?key=ALL"
+      corporate_actions: "/corporate-actions?symbol={symbol}"
+      financials: "/equity-meta-info?symbol={symbol}"
+    headers:
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+      Accept: "application/json, text/plain, */*"
+      Accept-Language: "en-US,en;q=0.9"
+    rate_limit: 100
+    timeout: 10
+    retry_attempts: 3
+    enabled: true
+
+  bse:
+    name: "Bombay Stock Exchange"
+    base_url: "https://api.bseindia.com/BseIndiaAPI/api"
+    endpoints:
+      equity_quote: "/getScripQuote?scripcode={scripcode}"
+      index_quote: "/getIndexQuote?index={index}"
+      corporate_actions: "/getCorpActions?scripcode={scripcode}"
+    rate_limit: 60
+    timeout: 10
+    enabled: true
+
+  # ===== INDIAN MACRO & REGULATORY =====
+  rbi:
+    name: "Reserve Bank of India"
+    base_url: "https://www.rbi.org.in"
+    endpoints:
+      repo_rate: "/scripts/BS_PressReleaseDisplay.aspx?prid={id}"
+      monetary_policy: "/scripts/BS_PressReleaseDisplay.aspx?prid={id}"
+      forex_reserves: "/scripts/WSSView.aspx?Id=15001"
+      inflation: "/scripts/WSSView.aspx?Id=15002"
+      gdp: "/scripts/WSSView.aspx?Id=15003"
+      banking_stats: "/scripts/PublicationsView.aspx?id=17838"
+      circulars: "/scripts/NotificationUser.aspx?Id=11879"
+    format: "html_csv"
+    rate_limit: 30
+    enabled: true
+
+  sebi:
+    name: "Securities and Exchange Board of India"
+    base_url: "https://www.sebi.gov.in"
+    endpoints:
+      filings: "/sebi_data/filings/"
+      regulations: "/legal/regulations/"
+      circulars: "/legal/circulars/"
+      investor_alerts: "/investor/alerts/"
+    format: "html"
+    rate_limit: 20
+    enabled: true
+
+  # ===== GLOBAL MARKET DATA =====
+  yahoo_finance:
+    name: "Yahoo Finance"
+    library: "yfinance"
+    endpoints:
+      quote: "Ticker('{symbol}').info"
+      history: "Ticker('{symbol}').history(period='{period}')"
+      financials: "Ticker('{symbol}').financials"
+      balance_sheet: "Ticker('{symbol}').balance_sheet"
+      cashflow: "Ticker('{symbol}').cashflow"
+      options: "Ticker('{symbol}').options"
+      dividends: "Ticker('{symbol}').dividends"
+      splits: "Ticker('{symbol}').splits"
+      holders: "Ticker('{symbol}').major_holders"
+      sustainability: "Ticker('{symbol}').sustainability"
+      analyst_estimates: "Ticker('{symbol}').analyst_price_targets"
+    symbols:
+      indian: ["{symbol}.NS", "{symbol}.BO"]
+      us: ["{symbol}"]
+      etf: ["{symbol}"]
+    rate_limit: 2000
+    enabled: true
+
+  alpha_vantage:
+    name: "Alpha Vantage"
+    base_url: "https://www.alphavantage.co/query"
+    api_key_env: "ALPHA_VANTAGE_KEY"
+    endpoints:
+      quote: "?function=GLOBAL_QUOTE&symbol={symbol}"
+      daily: "?function=TIME_SERIES_DAILY&symbol={symbol}&outputsize=full"
+      intraday: "?function=TIME_SERIES_INTRADAY&symbol={symbol}&interval=5min"
+      weekly: "?function=TIME_SERIES_WEEKLY&symbol={symbol}"
+      monthly: "?function=TIME_SERIES_MONTHLY&symbol={symbol}"
+      overview: "?function=OVERVIEW&symbol={symbol}"
+      income_statement: "?function=INCOME_STATEMENT&symbol={symbol}"
+      balance_sheet: "?function=BALANCE_SHEET&symbol={symbol}"
+      cash_flow: "?function=CASH_FLOW&symbol={symbol}"
+      earnings: "?function=EARNINGS&symbol={symbol}"
+      technical: "?function={indicator}&symbol={symbol}&interval=daily&time_period={period}"
+    indicators:
+      - "SMA"
+      - "EMA"
+      - "RSI"
+      - "MACD"
+      - "BBANDS"
+      - "ADX"
+      - "STOCH"
+    rate_limit: 25
+    enabled: true
+
+  twelve_data:
+    name: "Twelve Data"
+    base_url: "https://api.twelvedata.com"
+    api_key_env: "TWELVE_DATA_KEY"
+    endpoints:
+      quote: "/quote?symbol={symbol}"
+      time_series: "/time_series?symbol={symbol}&interval={interval}&outputsize={size}"
+      technical: "/{indicator}?symbol={symbol}&interval={interval}&time_period={period}"
+      fundamentals: "/fundamentals?symbol={symbol}"
+      earnings: "/earnings?symbol={symbol}"
+      dividends: "/dividends?symbol={symbol}"
+      splits: "/splits?symbol={symbol}"
+      etf_holdings: "/etf_holdings?symbol={symbol}"
+      crypto: "/crypto?symbol={symbol}"
+      forex: "/forex?symbol={symbol}"
+    rate_limit: 800
+    enabled: true
+
+  finnhub:
+    name: "Finnhub"
+    base_url: "https://finnhub.io/api/v1"
+    api_key_env: "FINNHUB_KEY"
+    endpoints:
+      quote: "/quote?symbol={symbol}"
+      profile: "/stock/profile2?symbol={symbol}"
+      financials: "/stock/financials?symbol={symbol}&freq=annual"
+      earnings: "/stock/earnings?symbol={symbol}"
+      news: "/company-news?symbol={symbol}&from={from}&to={to}"
+      insider: "/stock/insider-transactions?symbol={symbol}"
+      institutional: "/stock/institutional-ownership?symbol={symbol}"
+      recommendation: "/stock/recommendation?symbol={symbol}"
+      price_target: "/stock/price-target?symbol={symbol}"
+      peers: "/stock/peers?symbol={symbol}"
+      basic_financials: "/stock/metric?symbol={symbol}&metric=all"
+    rate_limit: 60
+    enabled: true
+
+  # ===== NEWS & SENTIMENT =====
+  newsapi:
+    name: "NewsAPI"
+    base_url: "https://newsapi.org/v2"
+    api_key_env: "NEWSAPI_KEY"
+    endpoints:
+      top_headlines: "/top-headlines?category=business&country=in&pageSize=50"
+      everything: "/everything?q={query}&language=en&sortBy=publishedAt&pageSize=50"
+      sources: "/top-headlines/sources?category=business&country=in"
+    queries:
+      - "stock market india"
+      - "RBI policy"
+      - "NSE BSE"
+      - "earnings India"
+      - "mutual funds India"
+      - "banking sector India"
+    rate_limit: 100
+    enabled: true
+
+  # ===== ALTERNATIVE DATA =====
+  moneycontrol:
+    name: "Moneycontrol"
+    base_url: "https://www.moneycontrol.com"
+    type: "scraping"
+    endpoints:
+      stock_quote: "/india/stockpricequote/{sector}/{company}/{scripcode}"
+      financials: "/financials/{company}/results/{frequency}/{scripcode}"
+      ratios: "/financials/{company}/ratios/{scripcode}"
+      peer_comparison: "/financials/{company}/peer-comparison/{scripcode}"
+      shareholding: "/india/stockpricequote/{sector}/{company}/{scripcode}/shareholding"
+    rate_limit: 30
+    respect_robots_txt: true
+    enabled: true
+
+  screener_in:
+    name: "Screener.in"
+    base_url: "https://www.screener.in"
+    type: "scraping"
+    endpoints:
+      company: "/company/{symbol}/"
+      ratios: "/company/{symbol}/ratios/"
+      peers: "/company/{symbol}/peers/"
+      queries: "/api/company/search/?q={query}"
+    rate_limit: 20
+    respect_robots_txt: true
+    enabled: true
+
+  # ===== MUTUAL FUNDS =====
+  amfi:
+    name: "Association of Mutual Funds in India"
+    base_url: "https://www.amfiindia.com"
+    endpoints:
+      nav_all: "/spages/NAVAll.txt"
+      nav_history: "/nav-history/{scheme_code}"
+    format: "text"
+    rate_limit: 10
+    enabled: true
+
+  mfapi:
+    name: "MF API (Community)"
+    base_url: "https://api.mfapi.in/mf"
+    endpoints:
+      scheme: "/{scheme_code}"
+      search: "/search?q={query}"
+    rate_limit: 100
+    enabled: true
+
+# ===== DATA REFRESH SCHEDULE =====
+refresh_schedule:
+  market_hours:
+    equity_quotes: 30
+    index_quotes: 15
+    option_chain: 60
+    news: 300
+  after_hours:
+    equity_quotes: 300
+    index_quotes: 300
+    fundamentals: 86400
+    corporate_actions: 3600
+    news: 1800
+  weekend:
+    fundamentals: 43200
+    macro_data: 86400
+    screeners: 86400
+
+# ===== SYMBOL UNIVERSE =====
+universe:
+  nifty50: true
+  nifty100: true
+  nifty200: true
+  nifty500: true
+  sector_indices: true
+  custom_watchlist: []
