@@ -1,0 +1,641 @@
+/* Recharts Customization */
+.recharts-wrapper {
+  font-family: var(--font-sans) !important;
+}
+
+.recharts-surface {
+  outline: none;
+}
+
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: var(--chart-grid) !important;
+  stroke-dasharray: 4 4 !important;
+}
+
+.recharts-cartesian-axis-tick text {
+  fill: var(--chart-text) !important;
+  font-size: var(--text-xs) !important;
+  font-family: var(--font-mono) !important;
+}
+
+.recharts-cartesian-axis-line {
+  stroke: var(--chart-grid) !important;
+}
+
+.recharts-legend-wrapper {
+  padding-top: var(--space-4) !important;
+}
+
+.recharts-legend-item-text {
+  color: var(--color-text-secondary) !important;
+  font-size: var(--text-sm) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.recharts-tooltip-wrapper {
+  outline: none !important;
+}
+
+.recharts-default-tooltip {
+  background: var(--color-bg-secondary) !important;
+  border: 1px solid var(--color-border-primary) !important;
+  border-radius: var(--radius-lg) !important;
+  box-shadow: var(--shadow-xl) !important;
+  padding: var(--space-3) var(--space-4) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.recharts-tooltip-label {
+  color: var(--color-text-secondary) !important;
+  font-size: var(--text-xs) !important;
+  font-weight: var(--font-weight-medium) !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  margin-bottom: var(--space-2) !important;
+  border-bottom: 1px solid var(--color-border-primary) !important;
+  padding-bottom: var(--space-2) !important;
+}
+
+.recharts-tooltip-item {
+  color: var(--color-text-primary) !important;
+  font-size: var(--text-sm) !important;
+  font-family: var(--font-mono) !important;
+  padding: var(--space-1) 0 !important;
+}
+
+.recharts-tooltip-item-name {
+  color: var(--color-text-secondary) !important;
+  font-family: var(--font-sans) !important;
+}
+
+.recharts-tooltip-item-value {
+  font-weight: var(--font-weight-semibold) !important;
+}
+
+.recharts-tooltip-item-unit {
+  color: var(--color-text-muted) !important;
+  margin-left: var(--space-1) !important;
+}
+
+/* Candlestick Chart */
+.recharts-candlestick-rise {
+  stroke: var(--chart-candle-up) !important;
+  fill: var(--chart-candle-up) !important;
+}
+
+.recharts-candlestick-fall {
+  stroke: var(--chart-candle-down) !important;
+  fill: var(--chart-candle-down) !important;
+}
+
+.recharts-candlestick-rise .recharts-candlestick-body {
+  fill: var(--chart-candle-up) !important;
+  stroke: var(--chart-candle-up) !important;
+}
+
+.recharts-candlestick-fall .recharts-candlestick-body {
+  fill: var(--chart-candle-down) !important;
+  stroke: var(--chart-candle-down) !important;
+}
+
+/* Volume Chart */
+.recharts-bar-rectangle[fill="#8884d8"] {
+  fill: var(--chart-volume-up) !important;
+}
+
+.recharts-bar-rectangle[fill="#82ca9d"] {
+  fill: var(--chart-volume-down) !important;
+}
+
+/* Area Chart */
+.recharts-area-curve {
+  fill-opacity: 0.15 !important;
+}
+
+.recharts-line-curve {
+  stroke-width: 2 !important;
+}
+
+/* Reference Lines */
+.recharts-reference-line-line {
+  stroke: var(--chart-text) !important;
+  stroke-dasharray: 4 4 !important;
+}
+
+.recharts-reference-line-label {
+  fill: var(--chart-text) !important;
+  font-size: var(--text-xs) !important;
+  font-family: var(--font-mono) !important;
+}
+
+/* Brush */
+.recharts-brush-slider {
+  fill: var(--color-bg-tertiary) !important;
+  stroke: var(--color-border-primary) !important;
+}
+
+.recharts-brush-handle {
+  fill: var(--color-accent-primary) !important;
+}
+
+.recharts-brush-handle-icon {
+  stroke: var(--color-text-inverse) !important;
+}
+
+.recharts-brush-traveller {
+  fill: var(--color-accent-primary) !important;
+}
+
+.recharts-brush-traveller-line {
+  stroke: var(--color-accent-primary) !important;
+  stroke-dasharray: 4 4 !important;
+}
+
+/* Custom Chart Container */
+.chart-container {
+  position: relative;
+  width: 100%;
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-4) var(--space-6);
+  border-bottom: 1px solid var(--color-border-primary);
+  background: var(--color-bg-tertiary);
+}
+
+.chart-title {
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text-primary);
+}
+
+.chart-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chart-symbol {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.chart-price {
+  font-family: var(--font-mono);
+  font-size: var(--text-xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.chart-change {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.chart-change-positive {
+  background: rgba(63, 185, 80, 0.15);
+  color: var(--color-accent-success);
+}
+
+.chart-change-negative {
+  background: rgba(248, 81, 73, 0.15);
+  color: var(--color-accent-danger);
+}
+
+.chart-timeframe {
+  display: flex;
+  gap: var(--space-1);
+  background: var(--color-bg-primary);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+}
+
+.chart-timeframe-btn {
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-fast);
+}
+
+.chart-timeframe-btn:hover {
+  color: var(--color-text-primary);
+  background: var(--color-bg-hover);
+}
+
+.chart-timeframe-btn.active {
+  color: var(--color-text-inverse);
+  background: var(--color-accent-primary);
+}
+
+.chart-content {
+  position: relative;
+  padding: var(--space-4);
+}
+
+.chart-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-secondary);
+  z-index: 10;
+}
+
+.chart-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  gap: var(--space-2);
+}
+
+.chart-empty-icon {
+  font-size: var(--text-4xl);
+  opacity: 0.3;
+}
+
+/* Chart Indicators Legend */
+.chart-indicators {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-tertiary);
+  border-top: 1px solid var(--color-border-primary);
+}
+
+.chart-indicator {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  color: var(--color-text-secondary);
+}
+
+.chart-indicator-color {
+  width: 12px;
+  height: 2px;
+  border-radius: 1px;
+}
+
+/* Crosshair */
+.chart-crosshair {
+  position: absolute;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.chart-crosshair-line {
+  position: absolute;
+  background: var(--color-border-secondary);
+  pointer-events: none;
+}
+
+.chart-crosshair-line.horizontal {
+  width: 100%;
+  height: 1px;
+}
+
+.chart-crosshair-line.vertical {
+  width: 1px;
+  height: 100%;
+}
+
+.chart-crosshair-label {
+  position: absolute;
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+}
+
+/* Chart Grid Overlay */
+.chart-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.chart-grid-overlay line {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 4 4;
+}
+
+/* Trade Markers */
+.chart-trade-marker {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-inverse);
+  cursor: pointer;
+  transition: transform var(--transition-fast);
+  z-index: 10;
+}
+
+.chart-trade-marker:hover {
+  transform: scale(1.3);
+}
+
+.chart-trade-marker-buy {
+  background: var(--color-accent-success);
+  border: 2px solid var(--color-bg-primary);
+}
+
+.chart-trade-marker-sell {
+  background: var(--color-accent-danger);
+  border: 2px solid var(--color-bg-primary);
+}
+
+.chart-trade-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  visibility: hidden;
+  transition: all var(--transition-fast);
+  z-index: 20;
+}
+
+.chart-trade-marker:hover .chart-trade-tooltip {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Order Book / Depth Chart */
+.orderbook-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.orderbook-side {
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.orderbook-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-tertiary);
+  border-bottom: 1px solid var(--color-border-primary);
+}
+
+.orderbook-title {
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-semibold);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.orderbook-title.buy {
+  color: var(--color-accent-success);
+}
+
+.orderbook-title.sell {
+  color: var(--color-accent-danger);
+}
+
+.orderbook-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.orderbook-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  border-bottom: 1px solid var(--color-border-primary);
+  transition: background var(--transition-fast);
+}
+
+.orderbook-row:hover {
+  background: var(--color-bg-hover);
+}
+
+.orderbook-row:last-child {
+  border-bottom: none;
+}
+
+.orderbook-price.buy {
+  color: var(--color-accent-success);
+}
+
+.orderbook-price.sell {
+  color: var(--color-accent-danger);
+}
+
+.orderbook-size {
+  color: var(--color-text-secondary);
+  text-align: right;
+}
+
+.orderbook-total {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+/* Volume Profile */
+.volume-profile {
+  display: flex;
+  align-items: flex-end;
+  height: 200px;
+  gap: 2px;
+}
+
+.volume-profile-bar {
+  flex: 1;
+  border-radius: 2px 2px 0 0;
+  transition: all var(--transition-fast);
+  cursor: pointer;
+}
+
+.volume-profile-bar.buy {
+  background: linear-gradient(to top, var(--color-accent-success), rgba(63, 185, 80, 0.3));
+}
+
+.volume-profile-bar.sell {
+  background: linear-gradient(to top, var(--color-accent-danger), rgba(248, 81, 73, 0.3));
+}
+
+.volume-profile-bar:hover {
+  opacity: 0.8;
+  transform: scaleY(1.05);
+  transform-origin: bottom;
+}
+
+/* Heatmap */
+.heatmap-container {
+  display: grid;
+  gap: 2px;
+}
+
+.heatmap-cell {
+  aspect-ratio: 1;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--text-xs);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-inverse);
+  transition: transform var(--transition-fast);
+  cursor: pointer;
+}
+
+.heatmap-cell:hover {
+  transform: scale(1.1);
+  z-index: 5;
+}
+
+.heatmap-tooltip {
+  position: absolute;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-primary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  color: var(--color-text-primary);
+  box-shadow: var(--shadow-lg);
+  z-index: 20;
+  pointer-events: none;
+}
+
+/* Performance Chart */
+.performance-chart {
+  height: 300px;
+}
+
+.performance-metric {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border-primary);
+  border-radius: var(--radius-md);
+}
+
+.performance-metric-label {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+  min-width: 120px;
+}
+
+.performance-metric-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text-primary);
+}
+
+.performance-metric-change {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: var(--font-weight-medium);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-full);
+}
+
+.performance-metric-change.positive {
+  background: rgba(63, 185, 80, 0.15);
+  color: var(--color-accent-success);
+}
+
+.performance-metric-change.negative {
+  background: rgba(248, 81, 73, 0.15);
+  color: var(--color-accent-danger);
+}
+
+/* Equity Curve */
+.equity-curve-container {
+  position: relative;
+  height: 250px;
+}
+
+.equity-curve-drawdown {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: linear-gradient(to top, rgba(248, 81, 73, 0.2), transparent);
+  pointer-events: none;
+  border-radius: var(--radius-lg);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .chart-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .chart-timeframe {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .chart-indicators {
+    justify-content: center;
+  }
+
+  .orderbook-container {
+    grid-template-columns: 1fr;
+  }
+}
