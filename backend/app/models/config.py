@@ -39,9 +39,9 @@ class SystemConfig(Base):
     __tablename__ = "system_configs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    config_key: Mapped[str] = mapped_column(String(100), nullable=False, index=True)
-    scope: Mapped[ConfigScope] = mapped_column(Enum(ConfigScope), default=ConfigScope.GLOBAL, index=True)
-    scope_id: Mapped[str | None] = mapped_column(String(50), nullable=True, index=True)  # agent_id, portfolio_id, etc.
+    config_key: Mapped[str] = mapped_column(String(100), nullable=False)
+    scope: Mapped[ConfigScope] = mapped_column(Enum(ConfigScope), default=ConfigScope.GLOBAL)
+    scope_id: Mapped[str | None] = mapped_column(String(50), nullable=True)  # agent_id, portfolio_id, etc.
 
     # Value (stored as JSON for flexibility)
     value: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSON, nullable=True)

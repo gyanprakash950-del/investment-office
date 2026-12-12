@@ -36,6 +36,17 @@ class SignalType(str, enum.Enum):
     STRONG_SELL = "strong_sell"
 
 
+class SignalStatus(str, enum.Enum):
+    """Signal status."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    EXECUTED = "executed"
+    EXPIRED = "expired"
+    CANCELLED = "cancelled"
+
+
 class SignalSource(str, enum.Enum):
     """Signal source."""
 
@@ -250,7 +261,7 @@ class News(Base):
     importance: Mapped[float] = mapped_column(Float, default=0.5)  # 0 to 1
 
     # Entities
-    symbols: Mapped[list[str]] = mapped_column(JSON, default=list, index=True)
+    symbols: Mapped[list[str]] = mapped_column(JSON, default=list)
     sectors: Mapped[list[str]] = mapped_column(JSON, default=list)
     related_agents: Mapped[list[int]] = mapped_column(JSON, default=list)
 
@@ -272,7 +283,7 @@ class News(Base):
     __table_args__ = (
         Index("ix_news_published_sentiment", "published_at", "sentiment"),
         Index("ix_news_category_published", "category", "published_at"),
-        Index("ix_news_symbols", "symbols", postgresql_using="gin"),
+        Index("ix_news_symbols", "symbols"),
     )
 
 

@@ -34,6 +34,20 @@ class TradingConfig(BaseSettings):
     max_drawdown: float = 0.15
     base_currency: str = "INR"
 
+    # Slippage and cost parameters
+    market_order_slippage: float = 0.0005  # 0.05%
+    min_brokerage: float = 20.0  # Minimum ₹20 brokerage
+    brokerage_rate: float = 0.0003  # 0.03%
+    stt_equity_delivery: float = 0.001
+    stt_equity_intraday: float = 0.00025
+    stt_futures: float = 0.0001
+    stt_options: float = 0.0005
+    exchange_txn_charge: float = 0.0000345
+    sebi_turnover_fee: float = 0.000001
+    stamp_duty: float = 0.00015
+    gst: float = 0.18
+    dp_charges: float = 13.5
+
 
 class SchedulerConfig(BaseSettings):
     """Scheduler configuration"""

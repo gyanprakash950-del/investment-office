@@ -145,7 +145,6 @@ class AuditLog(Base):
 
     # Indexes
     __table_args__ = (
-        Index("ix_audit_logs_timestamp", "timestamp"),
         Index("ix_audit_logs_actor", "actor_type", "actor_id"),
         Index("ix_audit_logs_subject", "subject_type", "subject_id"),
         Index("ix_audit_logs_category_severity", "category", "severity"),

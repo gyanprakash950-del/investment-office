@@ -148,9 +148,7 @@ class Strategy(Base):
     creator: Mapped["Agent"] = relationship("Agent", foreign_keys=[creator_id], backref="created_strategies")
     owner: Mapped["Agent | None"] = relationship("Agent", foreign_keys=[owner_id], backref="owned_strategies")
     portfolio: Mapped["Portfolio | None"] = relationship("Portfolio", backref="strategies")
-    orders: Mapped[list["Order"]] = relationship("Order", backref="strategy_rel")
-    trades: Mapped[list["Trade"]] = relationship("Trade", backref="strategy_rel")
-    signals: Mapped[list["Signal"]] = relationship("Signal", backref="strategy_rel")
+    # Note: orders, trades, signals linked via strategy_name string field (not FK)
 
     # Indexes
     __table_args__ = (

@@ -136,3 +136,57 @@ class PositionResponse(PositionBase):
     entry_date: datetime
     last_updated: datetime
     portfolio_name: str | None = None
+
+
+class PortfolioPerformance(BaseModel):
+    """Schema for portfolio performance metrics."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    portfolio_id: str
+    period_days: int
+    start_date: datetime
+    end_date: datetime
+    total_return_pct: float
+    daily_return_pct: float
+    total_trades: int
+    winning_trades: int
+    losing_trades: int
+    win_rate: float
+    gross_profit: float
+    gross_loss: float
+    profit_factor: float
+    sharpe_ratio: float | None
+    sortino_ratio: float | None
+    max_drawdown: float
+    current_drawdown: float
+    var_95: float | None
+    var_99: float | None
+
+
+class PortfolioSummaryResponse(BaseModel):
+    """Portfolio summary response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    portfolio_id: str
+    name: str
+    total_value: float
+    cash_balance: float
+    invested_value: float
+    daily_pnl: float
+    daily_pnl_pct: float
+    total_pnl: float
+    total_pnl_pct: float
+    unrealized_pnl: float
+    realized_pnl: float
+    max_drawdown: float
+    current_drawdown: float
+    positions_count: int
+
+
+class PortfolioDetailResponse(PortfolioSummaryResponse):
+    """Portfolio detail response with positions."""
+
+    positions: list[PositionResponse] = []

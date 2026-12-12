@@ -161,3 +161,58 @@ class AgentPerformanceReview(BaseModel):
     demotion_risk: bool
     termination_risk: bool
     bonus_eligible: bool
+
+
+class AgentHierarchyNode(BaseModel):
+    """Agent hierarchy tree node."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    agent_id: str
+    name: str
+    role: str
+    office: str | None
+    desk: str | None
+    status: str
+    voting_weight: float
+    veto_power: bool
+    performance_score: float
+    subordinates: list["AgentHierarchyNode"] = []
+
+
+class AgentHierarchyResponse(BaseModel):
+    """Agent hierarchy response."""
+
+    hierarchy: list[AgentHierarchyNode]
+    total_agents: int
+    active_agents: int
+
+
+class AgentOfficeLayoutDesk(BaseModel):
+    """Desk in office layout."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    desk_number: str
+    position: str | None
+    is_occupied: bool
+    agent: dict | None = None
+
+
+class AgentOfficeLayoutOffice(BaseModel):
+    """Office in layout."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    floor: int
+    capacity: int
+    desks: list[AgentOfficeLayoutDesk]
+
+
+class AgentOfficeLayoutResponse(BaseModel):
+    """Office layout response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    layout: dict[str, AgentOfficeLayoutOffice]

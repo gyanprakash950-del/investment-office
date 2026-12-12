@@ -180,3 +180,30 @@ class MacroEventResponse(BaseModel):
     source: str
     created_at: datetime
     updated_at: datetime
+
+
+class TechnicalIndicatorsResponse(BaseModel):
+    """Technical indicators response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    symbol: str
+    timestamp: datetime
+    sma_20: float | None
+    sma_50: float | None
+    sma_200: float | None
+    ema_12: float | None
+    ema_26: float | None
+    rsi_14: float | None
+    macd: float | None
+    macd_signal: float | None
+    macd_histogram: float | None
+    bollinger_upper: float | None
+    bollinger_lower: float | None
+    bollinger_middle: float | None
+    atr_14: float | None
+    stoch_k: float | None
+    stoch_d: float | None
+    williams_r: float | None
+    cci_20: float | None
+    adx_14: float | None

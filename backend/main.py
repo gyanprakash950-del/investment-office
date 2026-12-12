@@ -7,10 +7,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
-from app.core.database import init_db, close_db, get_session
+from app.core.database import init_db, close_db, get_db, get_session_factory
 from app.api.routes import agents, portfolios, trading, market, governance, audit, config, strategies
 from app.ws.server import manager as ws_manager
 from app.telegram.bot import bot as telegram_bot
+from app.services.scheduler import scheduler_manager, setup_default_tasks
+from app.services.market_data import MarketDataService
+from app.services.trading import TradingService
+from app.services.agent_manager import AgentManager
 
 # Configure logging
 logging.basicConfig(
@@ -30,21 +34,40 @@ async def lifespan(app: FastAPI):
     await init_db()
     logger.info("Database initialized")
 
+    # Get session factory for scheduler
+    session_factory = get_session_factory()
+
     # Initialize default system configs
-    async for session in get_session():
+    async with get_db() as session:
         from app.services.config import ConfigService
         config_service = ConfigService(session)
         await config_service.initialize_defaults()
-        break
     logger.info("Default configurations initialized")
 
-    # Initialize default agents
-    async for session in get_session():
-        from app.services.agent_manager import AgentManager
+    # Initialize default agents and get agent manager
+    agent_manager = None
+    async with get_db() as session:
         agent_manager = AgentManager(session)
         await agent_manager.initialize_default_agents()
-        break
     logger.info("Default agents initialized")
+
+    # Initialize services for scheduler
+    market_data_service = None
+    trading_service = None
+    async with get_db() as session:
+        market_data_service = MarketDataService(session)
+        trading_service = TradingService(session)
+
+    # Setup and start scheduler
+    setup_default_tasks(
+        market_data_service=market_data_service,
+        trading_service=trading_service,
+        agent_manager=agent_manager,
+        bot=telegram_bot,
+        session_factory=session_factory,
+    )
+    scheduler_manager.start()
+    logger.info("Market hours scheduler started")
 
     # Start Telegram bot
     await telegram_bot.initialize()
@@ -56,6 +79,10 @@ async def lifespan(app: FastAPI):
 
     # Shutdown
     logger.info("Shutting down Investment Office API...")
+
+    # Stop scheduler
+    scheduler_manager.shutdown(wait=True)
+    logger.info("Scheduler stopped")
 
     await telegram_bot.shutdown()
     logger.info("Telegram bot stopped")
@@ -133,7 +160,7 @@ def create_app() -> FastAPI:
         await ws_manager.connect(websocket, ["general"])
 
         # Get database session
-        async for db in get_session():
+        async with get_db() as db:
             handler = WSEventHandler(db)
 
             try:
@@ -145,7 +172,6 @@ def create_app() -> FastAPI:
                 logger.error(f"WebSocket error: {e}")
             finally:
                 ws_manager.disconnect(websocket)
-            break
 
     # WebSocket with channels
     @app.websocket("/ws/{channels}")
@@ -155,7 +181,7 @@ def create_app() -> FastAPI:
         channel_list = channels.split(",")
         await ws_manager.connect(websocket, channel_list)
 
-        async for db in get_session():
+        async with get_db() as db:
             handler = WSEventHandler(db)
 
             try:
@@ -166,7 +192,6 @@ def create_app() -> FastAPI:
                 logger.error(f"WebSocket error: {e}")
             finally:
                 ws_manager.disconnect(websocket)
-            break
 
     return app
 

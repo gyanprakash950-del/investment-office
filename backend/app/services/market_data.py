@@ -456,7 +456,7 @@ class MarketDataService:
 
     def __init__(self, session: AsyncSession):
         self.session = session
-        self.throttler = Throttler(rate_limit=settings.rate_limit_requests_per_second, burst=settings.rate_limit_burst)
+        self.throttler = Throttler(rate_limit=settings.rate_limit_requests_per_second)
 
         # Initialize providers
         self.providers: dict[str, DataProvider] = {

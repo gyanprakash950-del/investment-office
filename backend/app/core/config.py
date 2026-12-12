@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
+    # CORS
+    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"], validation_alias="CORS_ORIGINS")
+
     # API Keys (loaded from .env)
     alpha_vantage_api_key: str = Field(default="", validation_alias="ALPHA_VANTAGE_API_KEY")
     newsapi_key: str = Field(default="", validation_alias="NEWSAPI_KEY")

@@ -4,7 +4,7 @@ from typing import AsyncGenerator
 from fastapi import Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_session
+from app.core.database import get_db as get_db_session
 from app.services.agent_manager import AgentManager
 from app.services.portfolio import PortfolioService
 from app.services.trading import TradingService
@@ -17,7 +17,7 @@ from app.services.strategy import StrategyService
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Get database session."""
-    async for session in get_session():
+    async with get_db_session() as session:
         yield session
 
 

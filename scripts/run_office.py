@@ -26,18 +26,7 @@ from src.data.repository import (
 )
 from src.trading.engine import PaperTradingEngine
 from src.trading.portfolio import Portfolio as PortfolioManager
-from src.agents import (
-    CEOAgent,
-    CFOAgent,
-    RiskOfficerAgent,
-    ComplianceOfficerAgent,
-    FundamentalAnalystAgent,
-    TechnicalAnalystAgent,
-    MacroAnalystAgent,
-    HeadOfTradingAgent,
-    ExecutionTraderAgent,
-    PortfolioManagerAgent,
-)
+from src.agents import create_agent
 from src.web.main import create_app
 from src.bot.main import TelegramBot
 import uvicorn
@@ -141,12 +130,13 @@ class InvestmentOffice:
         """Initialize trading engine and portfolio manager."""
         logger.info("Initializing trading engine...")
 
-        from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+        from src.data.database import db_manager
         from src.models.base import Base
         from decimal import Decimal
 
-        engine = create_async_engine(settings.database.url, echo=settings.database.echo)
-        session = AsyncSession(engine)
+        # Initialize shared database manager
+        db_manager.initialize()
+        session_factory = db_manager.session_factory
 
         # Create portfolio with initial capital
         initial_capital = Decimal(str(settings.trading.initial_capital))
@@ -155,11 +145,14 @@ class InvestmentOffice:
             cash=initial_capital,
             initial_capital=initial_capital,
         )
-        self.trading_engine = PaperTradingEngine(
-            session=session,
-            portfolio_id=1,
-            initial_capital=initial_capital,
-        )
+
+        # Get a session for the trading engine
+        async with session_factory() as session:
+            self.trading_engine = PaperTradingEngine(
+                session=session,
+                portfolio_id=1,
+                initial_capital=initial_capital,
+            )
 
         logger.info("Trading engine initialized")
 
@@ -167,42 +160,27 @@ class InvestmentOffice:
         """Initialize all agents."""
         logger.info("Initializing agents...")
 
-        from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+        from src.data.database import db_manager
         from src.models.agent import Agent as AgentModel
         from sqlalchemy import select
 
-        engine = create_async_engine(settings.database.url, echo=settings.database.echo)
-        session = AsyncSession(engine)
+        # Use shared database manager
+        db_manager.initialize()
+        session_factory = db_manager.session_factory
 
-        async with session as s:
-            result = await s.execute(select(AgentModel).where(AgentModel.is_active == True))
+        async with session_factory() as session:
+            result = await session.execute(select(AgentModel).where(AgentModel.is_active == True))
             agent_models = result.scalars().all()
 
-        # Create agent instances with minimal parameters
+        # Create agent instances using registry
+        from src.agents import create_agent
+
         for agent_model in agent_models:
             agent_id = agent_model.agent_id
             try:
-                if agent_id == "ceo":
-                    agent = CEOAgent()
-                elif agent_id == "cfo":
-                    agent = CFOAgent()
-                elif agent_id == "risk_officer":
-                    agent = RiskOfficerAgent()
-                elif agent_id == "compliance_officer":
-                    agent = ComplianceOfficerAgent()
-                elif agent_id == "fundamental_analyst":
-                    agent = FundamentalAnalystAgent()
-                elif agent_id == "technical_analyst":
-                    agent = TechnicalAnalystAgent()
-                elif agent_id == "macro_analyst":
-                    agent = MacroAnalystAgent()
-                elif agent_id == "head_of_trading":
-                    agent = HeadOfTradingAgent()
-                elif agent_id == "execution_trader":
-                    agent = ExecutionTraderAgent()
-                elif agent_id == "portfolio_manager":
-                    agent = PortfolioManagerAgent()
-                else:
+                agent = create_agent(agent_id)
+                if agent is None:
+                    logger.warning(f"Unknown agent type: {agent_id}, skipping")
                     continue
 
                 self.agents[agent_id] = agent
@@ -254,9 +232,7 @@ class InvestmentOffice:
         """Initialize Telegram bot."""
         logger.info("Initializing Telegram bot...")
 
-        if (settings.api_keys.telegram_bot_token and
-            settings.api_keys.telegram_bot_token != "your_bot_token_from_botfather" and
-            settings.api_keys.telegram_chat_id):
+        if settings.api_keys.telegram_bot_token and settings.api_keys.telegram_chat_id:
             self.telegram_bot = TelegramBot(
                 token=settings.api_keys.telegram_bot_token,
                 chat_id=settings.api_keys.telegram_chat_id,
@@ -320,6 +296,10 @@ class InvestmentOffice:
         # Shutdown web server
         if hasattr(self, "web_server"):
             self.web_server.should_exit = True
+
+        # Shutdown database manager
+        from src.data.database import db_manager
+        await db_manager.close()
 
         logger.info("Investment Office shutdown complete")
         self._shutdown_event.set()

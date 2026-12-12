@@ -362,14 +362,14 @@ class AgentManager:
                 ],
             }
 
-        return layout
+        return {"layout": layout}
 
     # Default Agent Initialization
     async def initialize_default_agents(self) -> list[Agent]:
-        """Initialize the default 13 agents."""
+        """Initialize the default 13 agents (idempotent)."""
         created = []
 
-        # First create offices and desks
+        # First create offices and desks if they don't exist
         office_names = set()
         desk_configs = []
 
@@ -380,29 +380,43 @@ class AgentManager:
                 "desk": agent_config["desk"],
             })
 
-        # Create offices
+        # Create offices (idempotent)
         office_map = {}
         for i, office_name in enumerate(sorted(office_names)):
-            office = await self.create_office(AgentOfficeCreate(
-                name=office_name,
-                description=f"{office_name} - Investment Office",
-                floor=i + 1,
-                capacity=10,
-            ))
+            # Check if office already exists
+            stmt = select(AgentOffice).where(AgentOffice.name == office_name)
+            result = await self.session.execute(stmt)
+            office = result.scalar_one_or_none()
+            if not office:
+                office = await self.create_office(AgentOfficeCreate(
+                    name=office_name,
+                    description=f"{office_name} - Investment Office",
+                    floor=i + 1,
+                    capacity=10,
+                ))
             office_map[office_name] = office
 
-        # Create desks
+        # Create desks (idempotent)
         desk_map = {}
         for desk_config in desk_configs:
             office = office_map[desk_config["office"]]
-            desk = await self.create_desk(AgentDeskCreate(
-                office_id=office.id,
-                desk_number=desk_config["desk"],
-                position=f"Row {hash(desk_config['desk']) % 5 + 1}",
-            ))
+            # Check if desk already exists
+            stmt = select(AgentDesk).where(
+                and_(AgentDesk.office_id == office.id, AgentDesk.desk_number == desk_config["desk"])
+            )
+            result = await self.session.execute(stmt)
+            desk = result.scalar_one_or_none()
+            if not desk:
+                desk = await self.create_desk(AgentDeskCreate(
+                    office_id=office.id,
+                    desk_number=desk_config["desk"],
+                    position=f"Row {hash(desk_config['desk']) % 5 + 1}",
+                ))
             desk_map[desk_config["desk"]] = desk
 
-        # Create agents
+        # Create agents (idempotent) - First pass: create all agents without reports_to
+        agents_to_link = []  # Store (agent, reports_to_code) for second pass
+
         for agent_config in DEFAULT_AGENTS:
             # Check if already exists
             existing = await self.get_agent_by_code(agent_config["agent_id"])
@@ -428,14 +442,20 @@ class AgentManager:
                 status=AgentStatus.IDLE,
             )
 
-            # Set reports_to after all agents created (or look up)
+            # Store reports_to for second pass
             if "reports_to" in agent_config:
-                reports_to_agent = await self.get_agent_by_code(agent_config["reports_to"])
-                if reports_to_agent:
-                    agent.reports_to_id = reports_to_agent.id
+                agents_to_link.append((agent, agent_config["reports_to"]))
 
             self.session.add(agent)
             created.append(agent)
+
+        await self.session.commit()
+
+        # Second pass: set reports_to relationships (now agents are committed)
+        for agent, reports_to_code in agents_to_link:
+            reports_to_agent = await self.get_agent_by_code(reports_to_code)
+            if reports_to_agent:
+                agent.reports_to_id = reports_to_agent.id
 
         await self.session.commit()
 

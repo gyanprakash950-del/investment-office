@@ -106,9 +106,9 @@ class Agent(Base):
     __tablename__ = "agents"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    agent_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
+    agent_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
-    role: Mapped[AgentRole] = mapped_column(Enum(AgentRole), nullable=False, index=True)
+    role: Mapped[AgentRole] = mapped_column(Enum(AgentRole), nullable=False)
     office_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("agent_offices.id", ondelete="SET NULL"), nullable=True)
     desk_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("agent_desks.id", ondelete="SET NULL"), nullable=True)
 
@@ -129,7 +129,7 @@ class Agent(Base):
     config: Mapped[dict] = mapped_column(JSON, default=dict)
 
     # Status & Performance
-    status: Mapped[AgentStatus] = mapped_column(Enum(AgentStatus), default=AgentStatus.IDLE, index=True)
+    status: Mapped[AgentStatus] = mapped_column(Enum(AgentStatus), default=AgentStatus.IDLE)
     current_task: Mapped[str | None] = mapped_column(Text, nullable=True)
     last_activity: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
     performance_score: Mapped[float] = mapped_column(Float, default=50.0)
@@ -149,15 +149,39 @@ class Agent(Base):
     desk: Mapped["AgentDesk | None"] = relationship("AgentDesk", back_populates="agent")
     reports_to: Mapped["Agent | None"] = relationship("Agent", remote_side=[id], backref="subordinates")
     votes: Mapped[list["Vote"]] = relationship("Vote", back_populates="agent", cascade="all, delete-orphan")
-    deliberations: Mapped[list["Deliberation"]] = relationship("Deliberation", back_populates="agent", cascade="all, delete-orphan")
-    performance_reviews: Mapped[list["PerformanceReview"]] = relationship("PerformanceReview", back_populates="agent", cascade="all, delete-orphan")
+    deliberations: Mapped[list["Deliberation"]] = relationship(
+        "Deliberation",
+        foreign_keys="Deliberation.agent_id",
+        back_populates="agent",
+        cascade="all, delete-orphan"
+    )
+    deliberations_vetoed: Mapped[list["Deliberation"]] = relationship(
+        "Deliberation",
+        foreign_keys="Deliberation.veto_cast_by",
+        back_populates="veto_agent"
+    )
+    performance_reviews: Mapped[list["PerformanceReview"]] = relationship(
+        "PerformanceReview",
+        foreign_keys="PerformanceReview.agent_id",
+        back_populates="agent",
+        cascade="all, delete-orphan"
+    )
+    performance_reviews_reviewed: Mapped[list["PerformanceReview"]] = relationship(
+        "PerformanceReview",
+        foreign_keys="PerformanceReview.reviewer_id",
+        back_populates="reviewer"
+    )
     orders: Mapped[list["Order"]] = relationship("Order", back_populates="agent", cascade="all, delete-orphan")
 
     # Indexes
     __table_args__ = (
+        Index("ix_agents_agent_id", "agent_id"),
         Index("ix_agents_role_status", "role", "status"),
         Index("ix_agents_reports_to", "reports_to_id"),
+        Index("ix_agents_office", "office_id"),
+        Index("ix_agents_desk", "desk_id"),
         Index("ix_agents_performance", "performance_score"),
+        Index("ix_agents_is_active", "is_active"),
     )
 
 

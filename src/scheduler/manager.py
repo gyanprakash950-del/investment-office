@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from datetime import datetime, time, timedelta
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Awaitable, Any
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
@@ -108,7 +108,7 @@ class SchedulerManager:
     def add_interval_task(
         self,
         task_id: str,
-        func: Callable,
+        func: Callable[..., Awaitable[Any]],
         minutes: int,
         market_hours_only: bool = False,
         *args,
@@ -117,11 +117,14 @@ class SchedulerManager:
         """Add a task that runs at regular intervals."""
         trigger = IntervalTrigger(minutes=minutes, timezone=self.settings.scheduler.timezone)
 
-        def wrapped_func():
+        async def wrapped_func(*a, **kw):
             if market_hours_only and not self.market_hours.is_market_open():
                 logger.debug(f"Skipping {task_id} - market closed")
                 return
-            return func(*args, **kwargs)
+            try:
+                await func(*a, **kw)
+            except Exception as e:
+                logger.error(f"Task {task_id} failed: {e}", exc_info=True)
 
         self.scheduler.add_job(
             wrapped_func,
@@ -140,7 +143,7 @@ class SchedulerManager:
     def add_cron_task(
         self,
         task_id: str,
-        func: Callable,
+        func: Callable[..., Awaitable[Any]],
         cron_expression: str,
         *args,
         **kwargs,
@@ -148,8 +151,14 @@ class SchedulerManager:
         """Add a task that runs on a cron schedule."""
         trigger = CronTrigger.from_crontab(cron_expression, timezone=self.settings.scheduler.timezone)
 
+        async def wrapped_func(*a, **kw):
+            try:
+                await func(*a, **kw)
+            except Exception as e:
+                logger.error(f"Task {task_id} failed: {e}", exc_info=True)
+
         self.scheduler.add_job(
-            func,
+            wrapped_func,
             trigger=trigger,
             id=task_id,
             replace_existing=True,

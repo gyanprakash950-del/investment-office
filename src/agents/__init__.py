@@ -16,6 +16,29 @@ from src.agents.trader import (
     PortfolioManagerAgent,
 )
 
+# Agent registry for factory pattern
+AGENT_REGISTRY = {
+    "ceo": CEOAgent,
+    "cfo": CFOAgent,
+    "risk_officer": RiskOfficerAgent,
+    "compliance_officer": ComplianceOfficerAgent,
+    "fundamental_analyst": FundamentalAnalystAgent,
+    "technical_analyst": TechnicalAnalystAgent,
+    "macro_analyst": MacroAnalystAgent,
+    "head_of_trading": HeadOfTradingAgent,
+    "execution_trader": ExecutionTraderAgent,
+    "portfolio_manager": PortfolioManagerAgent,
+}
+
+
+def create_agent(agent_id: str) -> BaseAgent | None:
+    """Create an agent instance by ID using the registry."""
+    agent_class = AGENT_REGISTRY.get(agent_id)
+    if agent_class:
+        return agent_class()
+    return None
+
+
 __all__ = [
     "BaseAgent",
     "AgentConfig",
@@ -33,4 +56,6 @@ __all__ = [
     "HeadOfTradingAgent",
     "ExecutionTraderAgent",
     "PortfolioManagerAgent",
+    "AGENT_REGISTRY",
+    "create_agent",
 ]

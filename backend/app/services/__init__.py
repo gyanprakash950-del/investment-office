@@ -10,6 +10,8 @@ from app.services.audit import AuditService
 from app.services.config import ConfigService
 from app.services.strategy import StrategyService
 from app.services.performance import PerformanceService
+from app.services.scheduler import scheduler_manager, setup_default_tasks, MarketHoursScheduler
+from app.services.business_model import BusinessModelService
 
 __all__ = [
     "CostEngine",
@@ -22,4 +24,8 @@ __all__ = [
     "ConfigService",
     "StrategyService",
     "PerformanceService",
+    "scheduler_manager",
+    "setup_default_tasks",
+    "MarketHoursScheduler",
+    "BusinessModelService",
 ]

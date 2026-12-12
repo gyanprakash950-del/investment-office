@@ -189,3 +189,18 @@ class TradeResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     portfolio_name: str | None = None
+
+
+class ExecutionResult(BaseModel):
+    """Order execution result."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    success: bool
+    order_id: int | None = None
+    order_ids: list[int] = []
+    message: str | None = None
+    trades: list[TradeResponse] = []
+    total_filled: int = 0
+    avg_price: float | None = None
+    total_costs: float = 0.0

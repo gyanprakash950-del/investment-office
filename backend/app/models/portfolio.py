@@ -47,7 +47,7 @@ class Portfolio(Base):
     __tablename__ = "portfolios"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    portfolio_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
+    portfolio_id: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
 
@@ -85,7 +85,7 @@ class Portfolio(Base):
     stop_loss_pct: Mapped[float] = mapped_column(Float, default=5.0)
 
     # Status
-    status: Mapped[PortfolioStatus] = mapped_column(Enum(PortfolioStatus), default=PortfolioStatus.ACTIVE, index=True)
+    status: Mapped[PortfolioStatus] = mapped_column(Enum(PortfolioStatus), default=PortfolioStatus.ACTIVE)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     # Timestamps
@@ -101,8 +101,11 @@ class Portfolio(Base):
 
     # Indexes
     __table_args__ = (
+        Index("ix_portfolios_portfolio_id", "portfolio_id"),
         Index("ix_portfolios_manager_status", "manager_id", "status"),
         Index("ix_portfolios_inception", "inception_date"),
+        Index("ix_portfolios_status", "status"),
+        Index("ix_portfolios_is_active", "is_active"),
         CheckConstraint("cash_balance >= 0", name="ck_portfolio_cash_non_negative"),
     )
 
@@ -113,14 +116,14 @@ class Position(Base):
     __tablename__ = "positions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    portfolio_id: Mapped[int] = mapped_column(Integer, ForeignKey("portfolios.id", ondelete="CASCADE"), nullable=False, index=True)
+    portfolio_id: Mapped[int] = mapped_column(Integer, ForeignKey("portfolios.id", ondelete="CASCADE"), nullable=False)
 
     # Instrument
-    symbol: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    symbol: Mapped[str] = mapped_column(String(50), nullable=False)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     exchange: Mapped[str] = mapped_column(String(20), default="NSE")
-    isin: Mapped[str | None] = mapped_column(String(20), nullable=True, index=True)
-    sector: Mapped[str | None] = mapped_column(String(100), nullable=True, index=True)
+    isin: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    sector: Mapped[str | None] = mapped_column(String(100), nullable=True)
     industry: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     # Position Details
@@ -156,7 +159,10 @@ class Position(Base):
 
     # Indexes
     __table_args__ = (
+        Index("ix_positions_portfolio_id", "portfolio_id"),
         Index("ix_positions_portfolio_symbol", "portfolio_id", "symbol"),
+        Index("ix_positions_symbol", "symbol"),
+        Index("ix_positions_isin", "isin"),
         Index("ix_positions_sector", "sector"),
         Index("ix_positions_side", "side"),
         CheckConstraint("quantity >= 0", name="ck_position_quantity_non_negative"),

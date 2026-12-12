@@ -1,6 +1,6 @@
 """Paper trading engine with realistic execution simulation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import Decimal
 from enum import Enum
@@ -29,13 +29,13 @@ class OrderTypeEnum(str, Enum):
     STOP_LIMIT = "stop_limit"
 
 
-@dataclass
+@dataclass(frozen=True)
 class ExecutionResult:
     """Result of order execution."""
     success: bool
     trade: Optional[Trade] = None
     error: Optional[str] = None
-    fills: List[Dict] = None
+    fills: List[Dict] = field(default_factory=list)
 
 
 class PaperTradingEngine:
@@ -115,6 +115,20 @@ class PaperTradingEngine:
             Created Order object
         """
         pid = portfolio_id or self.portfolio_id
+
+        # Input validation
+        if symbol_id <= 0:
+            raise ValueError("symbol_id must be positive")
+        if quantity <= 0:
+            raise ValueError("quantity must be positive")
+        if limit_price is not None and limit_price <= 0:
+            raise ValueError("limit_price must be positive")
+        if stop_price is not None and stop_price <= 0:
+            raise ValueError("stop_price must be positive")
+        if order_type == OrderType.LIMIT and limit_price is None:
+            raise ValueError("limit_price required for limit orders")
+        if order_type in (OrderType.STOP, OrderType.STOP_LIMIT) and stop_price is None:
+            raise ValueError("stop_price required for stop orders")
 
         # Risk checks
         risk_check = await self._pre_trade_risk_check(
@@ -590,26 +604,3 @@ class PaperTradingEngine:
         """Check if portfolio needs rebalancing."""
         # Simplified - would check sector exposure, position drift, etc.
         return {"needs_rebalancing": False, "reason": "Not implemented"}
-
-    async def get_positions(self) -> List:
-        """Get all open positions."""
-        from src.models.position import Position, PositionStatus
-        from sqlalchemy import select
-
-        result = await self.session.execute(
-            select(Position).where(
-                Position.portfolio_id == self.portfolio_id,
-                Position.status == PositionStatus.OPEN,
-            )
-        )
-        return result.scalars().all()
-
-    async def get_portfolio_value(self, portfolio_id: Optional[int] = None) -> Decimal:
-        """Get total portfolio value."""
-        pid = portfolio_id or self.portfolio_id
-        positions = await self.get_positions()
-        invested = sum(
-            pos.quantity * (pos.current_price or pos.avg_entry_price)
-            for pos in positions
-        )
-        return self.portfolio.cash + invested

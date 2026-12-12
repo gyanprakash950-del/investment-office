@@ -48,13 +48,13 @@ def create_app(
     if data_providers:
         app.state.data_providers = data_providers
 
-    # CORS middleware
+    # CORS middleware - restricted to specific methods/headers for security
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://localhost:3000", "http://localhost:5173"],
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "Authorization", "X-Requested-With", "Accept"],
     )
 
     # Include routers

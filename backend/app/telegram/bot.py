@@ -10,7 +10,7 @@ from telegram.ext import (
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.database import get_session
+from app.core.database import get_db as get_db_session
 from app.services.agent_manager import AgentManager
 from app.services.portfolio import PortfolioService
 from app.services.trading import TradingService
@@ -25,7 +25,7 @@ class InvestmentOfficeBot:
 
     def __init__(self):
         self.application: Optional[Application] = None
-        self.authorized_users = settings.telegram_authorized_users or []
+        self.authorized_users = settings.telegram_allowed_users or []
 
     def is_authorized(self, user_id: int) -> bool:
         """Check if user is authorized."""
@@ -79,7 +79,7 @@ class InvestmentOfficeBot:
         if not self.is_authorized(update.effective_user.id):
             return
 
-        async for db in get_session():
+        async for db in get_db_session():
             portfolio_service = PortfolioService(db)
             portfolios = await portfolio_service.list_portfolios(limit=10)
 
@@ -105,7 +105,7 @@ class InvestmentOfficeBot:
         if not self.is_authorized(update.effective_user.id):
             return
 
-        async for db in get_session():
+        async for db in get_db_session():
             agent_manager = AgentManager(db)
             agents = await agent_manager.list_agents(limit=1000)
 
@@ -142,7 +142,7 @@ class InvestmentOfficeBot:
 
         symbol = context.args[0].upper()
 
-        async for db in get_session():
+        async for db in get_db_session():
             market_service = MarketDataService(db)
             quote = await market_service.get_latest_quote(symbol)
 
@@ -168,7 +168,7 @@ class InvestmentOfficeBot:
         if not self.is_authorized(update.effective_user.id):
             return
 
-        async for db in get_session():
+        async for db in get_db_session():
             trading_service = TradingService(db)
             orders = await trading_service.list_orders(limit=20)
 
@@ -222,7 +222,7 @@ class InvestmentOfficeBot:
             await update.message.reply_text("Vote type must be 'for' or 'against'")
             return
 
-        async for db in get_session():
+        async for db in get_db_session():
             governance_service = GovernanceService(db)
 
             # Find user's agent (simplified - would map telegram user to agent)
@@ -255,7 +255,7 @@ class InvestmentOfficeBot:
         if not self.is_authorized(update.effective_user.id):
             return
 
-        async for db in get_session():
+        async for db in get_db_session():
             agent_manager = AgentManager(db)
             agents = await agent_manager.list_agents(is_active=True, limit=1000)
             portfolio_service = PortfolioService(db)
@@ -310,7 +310,7 @@ class InvestmentOfficeBot:
 
     async def portfolio_callback(self, query):
         """Portfolio callback."""
-        async for db in get_session():
+        async for db in get_db_session():
             portfolio_service = PortfolioService(db)
             portfolios = await portfolio_service.list_portfolios(limit=10)
 
@@ -335,7 +335,7 @@ class InvestmentOfficeBot:
         """Portfolio detail callback."""
         portfolio_id = int(data.split("_")[1])
 
-        async for db in get_session():
+        async for db in get_db_session():
             portfolio_service = PortfolioService(db)
             portfolio = await portfolio_service.get_portfolio(portfolio_id)
 
@@ -372,7 +372,7 @@ class InvestmentOfficeBot:
 
     async def agents_callback(self, query):
         """Agents callback."""
-        async for db in get_session():
+        async for db in get_db_session():
             agent_manager = AgentManager(db)
             agents = await agent_manager.list_agents(limit=1000)
 
@@ -398,7 +398,7 @@ class InvestmentOfficeBot:
         """Agent detail callback."""
         agent_id = int(data.split("_")[1])
 
-        async for db in get_session():
+        async for db in get_db_session():
             agent_manager = AgentManager(db)
             agent = await agent_manager.get_agent(agent_id)
 
