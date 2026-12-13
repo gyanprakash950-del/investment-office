@@ -36,6 +36,9 @@ jinja2==3.1.4
 python-multipart==0.0.9
 websockets==12.0
 
+# Database (PostgreSQL for production)
+asyncpg==0.29.0
+
 # Visualization
 plotly==5.22.0
 matplotlib==3.11.2

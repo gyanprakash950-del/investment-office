@@ -9,20 +9,34 @@ services:
       uvicorn main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
-        value: 3.12.0
+        value: "3.12"
       - key: SECRET_KEY
         sync: false
       - key: DATABASE_URL
         sync: false
       - key: ALPHA_VANTAGE_API_KEY
         sync: false
+      - key: NEWSAPI_KEY
+        sync: false
+      - key: TWELVE_DATA_API_KEY
+        sync: false
+      - key: FINNHUB_API_KEY
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_CHAT_ID
+        sync: false
       - key: PRIMARY_DATA_PROVIDER
-        value: yahoo
+        value: "yahoo"
       - key: RATE_LIMIT_REQUESTS_PER_SECOND
         value: "10"
       - key: CACHE_DURATION_SECONDS
         value: "60"
       - key: CORS_ORIGINS
-        value: "https://investment-office.vercel.app,http://localhost:5173"
+        value: "https://investment-office.vercel.app,http://localhost:5173,http://localhost:3000"
+      - key: DEBUG
+        value: "false"
+      - key: LOG_LEVEL
+        value: "INFO"
     healthCheckPath: /health
     autoDeploy: true
