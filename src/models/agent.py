@@ -7,23 +7,28 @@ from typing import Annotated, Optional
 from sqlalchemy import DateTime, Enum as SQLEnum, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.models.base import Base, created_at, updated_at
+from models.base import Base, created_at, updated_at
 
 
 class AgentRole(str, enum.Enum):
-    """Agent roles in the investment office."""
+    """Agent roles in the investment office hierarchy."""
+
     CEO = "ceo"
-    CFO = "cfo"
+    CIO = "cio"
+    CRO = "cro"
+    CCO = "cco"
     CTO = "cto"
-    RISK_OFFICER = "risk_officer"
-    COMPLIANCE_OFFICER = "compliance_officer"
+    CFO = "cfo"
     HEAD_OF_RESEARCH = "head_of_research"
-    FUNDAMENTAL_ANALYST = "fundamental_analyst"
-    TECHNICAL_ANALYST = "technical_analyst"
-    MACRO_ANALYST = "macro_analyst"
-    HEAD_OF_TRADING = "head_of_trading"
-    EXECUTION_TRADER = "execution_trader"
-    PORTFOLIO_MANAGER = "portfolio_manager"
+    PM_EQUITY = "pm_equity"
+    PM_FIXED_INCOME = "pm_fixed_income"
+    PM_QUANT = "pm_quant"
+    ANALYST_FUNDAMENTAL = "analyst_fundamental"
+    ANALYST_TECHNICAL = "analyst_technical"
+    ANALYST_MACRO = "analyst_macro"
+    TRADER_EXECUTION = "trader_execution"
+    RISK_ANALYST = "risk_analyst"
+    COMPLIANCE_OFFICER = "compliance_officer"
 
 
 class HierarchyLevel(int, enum.Enum):

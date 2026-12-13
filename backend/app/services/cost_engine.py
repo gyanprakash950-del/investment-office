@@ -1,15 +1,17 @@
 """Cost engine for Indian market trading costs."""
 
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
+
 from sqlalchemy.ext.asyncio import AsyncSession
+
 from app.core.config import settings
-from app.models.config import SystemConfig, ConfigScope
-from app.models.trading import OrderSide, TradeStatus
+from app.models.config import ConfigScope, SystemConfig
+from app.models.trading import OrderSide
 
 if TYPE_CHECKING:
-    from app.models.trading import Order, Trade
+    pass
 
 
 @dataclass
@@ -136,6 +138,7 @@ class CostEngine:
     ) -> CostBreakdown:
         """Calculate actual costs for an executed trade."""
         from sqlalchemy import select
+
         from app.models.trading import Trade
 
         result = await self.session.execute(
@@ -207,10 +210,10 @@ def calculate_stt(gross_value: float, side: str, is_intraday: bool = False, is_d
         if is_delivery:
             return gross_value * 0.001
         return 0.0
-    else:  # SELL
-        if is_intraday:
-            return gross_value * 0.00025
-        return gross_value * 0.001
+    # SELL
+    if is_intraday:
+        return gross_value * 0.00025
+    return gross_value * 0.001
 
 
 def calculate_exchange_charges(gross_value: float, rate: float = 0.0000345) -> float:

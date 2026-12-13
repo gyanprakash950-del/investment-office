@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Dict, List, Optional
 
-from src.models.position import Position, PositionSide, PositionStatus
+from models.position import Position, PositionSide, PositionStatus
 
 
 @dataclass

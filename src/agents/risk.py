@@ -4,8 +4,8 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agents.base import BaseAgent, AgentConfig, Vote, VoteType
-from src.models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
+from agents.base import BaseAgent, AgentConfig, Vote, VoteType
+from models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
 
 
 class RiskOfficerAgent(BaseAgent):
@@ -25,7 +25,7 @@ class RiskOfficerAgent(BaseAgent):
         super().__init__(
             agent_id=agent_id,
             name=name,
-            role=AgentRole.RISK_OFFICER,
+            role=AgentRole.RISK_ANALYST,
             hierarchy_level=HierarchyLevel.DEPARTMENT_HEAD,
             voting_weight=2.0,
             veto_power=True,  # Can veto on risk grounds

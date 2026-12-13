@@ -3,18 +3,18 @@
 import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import select, and_, func
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.strategy import Strategy, StrategyType, StrategyStatus
 from app.models.agent import Agent
 from app.models.portfolio import Portfolio
+from app.models.strategy import Strategy, StrategyStatus, StrategyType
 from app.schemas.strategy import StrategyCreate, StrategyUpdate
 
 if TYPE_CHECKING:
-    from app.services.portfolio import PortfolioService
-    from app.services.trading import TradingService
+    pass
 
 logger = logging.getLogger(__name__)
 

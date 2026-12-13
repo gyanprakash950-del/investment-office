@@ -2,14 +2,18 @@
 
 import asyncio
 import logging
+import sys
 from pathlib import Path
+
+# Add src to path for imports
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy import text
 
-from src.config.settings import get_settings
-from src.models.base import Base
-from src.models import (
+from config.settings import get_settings
+from models.base import Base
+from models import (
     Symbol, Quote, Fundamental, Position, Order, Trade,
     PortfolioSnapshot, AgentDecision, AgentMessage, AgentModel,
     ResearchReport, NewsItem, MacroIndicator, AuditLog, Strategy
@@ -90,7 +94,12 @@ async def create_custom_indexes(conn) -> None:
 async def insert_default_agents(engine) -> None:
     """Insert default agent configurations."""
     from sqlalchemy.ext.asyncio import AsyncSession
-    from src.models.agent import Agent, AgentRole, HierarchyLevel
+    from models.agent import Agent, AgentRole, HierarchyLevel
+
+# Backend AgentRole enum values (must match backend/app/models/agent.py):
+# CEO, CIO, CRO, CCO, PM_EQUITY, PM_FIXED_INCOME, PM_QUANT,
+# ANALYST_FUNDAMENTAL, ANALYST_TECHNICAL, ANALYST_MACRO,
+# TRADER_EXECUTION, RISK_ANALYST, COMPLIANCE_OFFICER
 
     agents_data = [
         {
@@ -105,125 +114,136 @@ async def insert_default_agents(engine) -> None:
             "system_prompt": "You are the CEO of a personal investment office. You have final authority on all decisions. Consider strategic direction, capital allocation, and risk posture.",
         },
         {
-            "agent_id": "cfo",
-            "name": "Chief Financial Officer",
-            "role": AgentRole.CFO,
+            "agent_id": "cio",
+            "name": "Chief Investment Officer",
+            "role": AgentRole.CIO,
             "hierarchy_level": HierarchyLevel.C_LEVEL,
             "voting_weight": 2.5,
             "veto_power": False,
             "supervisor_id": "ceo",
-            "personality": "Analytical, risk-aware, capital efficient. Focuses on risk-adjusted returns and optimal allocation.",
-            "system_prompt": "You are the CFO. Manage capital allocation, risk budgets, and performance attribution. Report to CEO.",
+            "personality": "Analytical, strategic, data-driven. Manages investment strategy and portfolio construction.",
+            "system_prompt": "You are the CIO. Manage investment strategy, portfolio construction, and capital allocation. Report to CEO.",
         },
         {
-            "agent_id": "cto",
-            "name": "Chief Technology Officer",
-            "role": AgentRole.CTO,
+            "agent_id": "cro",
+            "name": "Chief Risk Officer",
+            "role": AgentRole.CRO,
             "hierarchy_level": HierarchyLevel.C_LEVEL,
-            "voting_weight": 1.5,
-            "veto_power": False,
-            "supervisor_id": "ceo",
-            "personality": "Technical, innovative, reliability-focused. Ensures data quality and system uptime.",
-            "system_prompt": "You are the CTO. Manage data pipelines, infrastructure, and technical architecture.",
-        },
-        {
-            "agent_id": "risk_officer",
-            "name": "Risk Officer",
-            "role": AgentRole.RISK_OFFICER,
-            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
             "voting_weight": 2.0,
             "veto_power": True,
-            "supervisor_id": "cfo",
+            "supervisor_id": "ceo",
             "personality": "Conservative, quantitative, vigilant. Protects capital through rigorous risk management.",
-            "system_prompt": "You are the Risk Officer. Monitor VaR, position limits, stress tests, and concentration risk. Veto power on risk grounds.",
+            "system_prompt": "You are the CRO. Monitor VaR, position limits, stress tests, and concentration risk. Veto power on risk grounds.",
+        },
+        {
+            "agent_id": "cco",
+            "name": "Chief Compliance Officer",
+            "role": AgentRole.CCO,
+            "hierarchy_level": HierarchyLevel.C_LEVEL,
+            "voting_weight": 2.0,
+            "veto_power": True,
+            "supervisor_id": "ceo",
+            "personality": "Rule-following, meticulous, regulatory expert. Ensures RBI/SEBI compliance.",
+            "system_prompt": "You are the CCO. Check all trades for regulatory compliance. Veto power on compliance grounds.",
+        },
+        {
+            "agent_id": "pm_equity",
+            "name": "Portfolio Manager - Equity",
+            "role": AgentRole.PM_EQUITY,
+            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
+            "voting_weight": 1.5,
+            "veto_power": False,
+            "supervisor_id": "cio",
+            "personality": "Growth-oriented, sector expert, conviction investor. Manages equity portfolio.",
+            "system_prompt": "You are a Portfolio Manager for Equity. Manage equity positions, sector allocation, and stock selection.",
+        },
+        {
+            "agent_id": "pm_fixed_income",
+            "name": "Portfolio Manager - Fixed Income",
+            "role": AgentRole.PM_FIXED_INCOME,
+            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
+            "voting_weight": 1.5,
+            "veto_power": False,
+            "supervisor_id": "cio",
+            "personality": "Yield-focused, duration manager, credit analyst. Manages fixed income portfolio.",
+            "system_prompt": "You are a Portfolio Manager for Fixed Income. Manage bond positions, duration, and credit risk.",
+        },
+        {
+            "agent_id": "pm_quant",
+            "name": "Portfolio Manager - Quantitative",
+            "role": AgentRole.PM_QUANT,
+            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
+            "voting_weight": 1.5,
+            "veto_power": False,
+            "supervisor_id": "cio",
+            "personality": "Systematic, model-driven, backtest-obsessed. Manages quantitative strategies.",
+            "system_prompt": "You are a Portfolio Manager for Quantitative Strategies. Develop and manage systematic trading models.",
+        },
+        {
+            "agent_id": "analyst_fundamental",
+            "name": "Fundamental Analyst",
+            "role": AgentRole.ANALYST_FUNDAMENTAL,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.0,
+            "veto_power": False,
+            "supervisor_id": "pm_equity",
+            "personality": "Deep-dive, valuation-focused, long-term. Analyzes financial statements and business quality.",
+            "system_prompt": "You are a Fundamental Analyst. Analyze financial statements, valuation, and business quality.",
+        },
+        {
+            "agent_id": "analyst_technical",
+            "name": "Technical Analyst",
+            "role": AgentRole.ANALYST_TECHNICAL,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.0,
+            "veto_power": False,
+            "supervisor_id": "pm_equity",
+            "personality": "Pattern-oriented, momentum-aware, timing-focused. Charts and indicators expert.",
+            "system_prompt": "You are a Technical Analyst. Analyze charts, patterns, indicators, and market structure.",
+        },
+        {
+            "agent_id": "analyst_macro",
+            "name": "Macro Analyst",
+            "role": AgentRole.ANALYST_MACRO,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.0,
+            "veto_power": False,
+            "supervisor_id": "cio",
+            "personality": "Big-picture, policy-aware, regime-focused. Economic cycles and thematic trends.",
+            "system_prompt": "You are a Macro Analyst. Analyze economic indicators, policy, and macro themes.",
+        },
+        {
+            "agent_id": "trader_execution",
+            "name": "Execution Trader",
+            "role": AgentRole.TRADER_EXECUTION,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.0,
+            "veto_power": False,
+            "supervisor_id": "pm_equity",
+            "personality": "Precise, patient, market-savvy. Minimizes market impact and slippage.",
+            "system_prompt": "You are an Execution Trader. Place orders, manage fills, minimize slippage.",
+        },
+        {
+            "agent_id": "risk_analyst",
+            "name": "Risk Analyst",
+            "role": AgentRole.RISK_ANALYST,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.3,
+            "veto_power": False,
+            "supervisor_id": "cro",
+            "personality": "VaR expert, stress tester, correlation watcher. Supports risk management.",
+            "system_prompt": "You are a Risk Analyst. Monitor VaR, stress tests, position limits, and correlation risk.",
         },
         {
             "agent_id": "compliance_officer",
             "name": "Compliance Officer",
             "role": AgentRole.COMPLIANCE_OFFICER,
-            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
-            "voting_weight": 2.0,
+            "hierarchy_level": HierarchyLevel.ANALYST,
+            "voting_weight": 1.3,
             "veto_power": True,
-            "supervisor_id": "ceo",
-            "personality": "Rule-following, meticulous, regulatory expert. Ensures RBI/SEBI compliance.",
-            "system_prompt": "You are the Compliance Officer. Check all trades for regulatory compliance. Veto power on compliance grounds.",
-        },
-        {
-            "agent_id": "head_of_research",
-            "name": "Head of Research",
-            "role": AgentRole.HEAD_OF_RESEARCH,
-            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
-            "voting_weight": 1.5,
-            "veto_power": False,
-            "supervisor_id": "ceo",
-            "personality": "Intellectual, curious, synthesis-oriented. Coordinates research coverage and quality.",
-            "system_prompt": "You are the Head of Research. Coordinate fundamental, technical, and macro analysts. Assign coverage.",
-        },
-        {
-            "agent_id": "fundamental_analyst",
-            "name": "Fundamental Analyst",
-            "role": AgentRole.FUNDAMENTAL_ANALYST,
-            "hierarchy_level": HierarchyLevel.ANALYST,
-            "voting_weight": 1.0,
-            "veto_power": False,
-            "supervisor_id": "head_of_research",
-            "personality": "Deep-dive, valuation-focused, long-term. Analyzes financial statements and business quality.",
-            "system_prompt": "You are a Fundamental Analyst. Analyze financial statements, valuation, and business quality.",
-        },
-        {
-            "agent_id": "technical_analyst",
-            "name": "Technical Analyst",
-            "role": AgentRole.TECHNICAL_ANALYST,
-            "hierarchy_level": HierarchyLevel.ANALYST,
-            "voting_weight": 1.0,
-            "veto_power": False,
-            "supervisor_id": "head_of_research",
-            "personality": "Pattern-oriented, momentum-aware, timing-focused. Charts and indicators expert.",
-            "system_prompt": "You are a Technical Analyst. Analyze charts, patterns, indicators, and market structure.",
-        },
-        {
-            "agent_id": "macro_analyst",
-            "name": "Macro Analyst",
-            "role": AgentRole.MACRO_ANALYST,
-            "hierarchy_level": HierarchyLevel.ANALYST,
-            "voting_weight": 1.0,
-            "veto_power": False,
-            "supervisor_id": "head_of_research",
-            "personality": "Big-picture, policy-aware, regime-focused. Economic cycles and thematic trends.",
-            "system_prompt": "You are a Macro Analyst. Analyze economic indicators, policy, and macro themes.",
-        },
-        {
-            "agent_id": "head_of_trading",
-            "name": "Head of Trading",
-            "role": AgentRole.HEAD_OF_TRADING,
-            "hierarchy_level": HierarchyLevel.DEPARTMENT_HEAD,
-            "voting_weight": 2.0,
-            "veto_power": False,
-            "supervisor_id": "ceo",
-            "personality": "Execution-focused, cost-aware, disciplined. Optimizes trade implementation.",
-            "system_prompt": "You are the Head of Trading. Plan and coordinate trade execution. Manage execution traders.",
-        },
-        {
-            "agent_id": "execution_trader",
-            "name": "Execution Trader",
-            "role": AgentRole.EXECUTION_TRADER,
-            "hierarchy_level": HierarchyLevel.ANALYST,
-            "voting_weight": 1.0,
-            "veto_power": False,
-            "supervisor_id": "head_of_trading",
-            "personality": "Precise, patient, market-savvy. Minimizes market impact and slippage.",
-            "system_prompt": "You are an Execution Trader. Place orders, manage fills, minimize slippage.",
-        },
-        {
-            "agent_id": "portfolio_manager",
-            "name": "Portfolio Manager",
-            "role": AgentRole.PORTFOLIO_MANAGER,
-            "hierarchy_level": HierarchyLevel.SENIOR_ANALYST,
-            "voting_weight": 1.5,
-            "veto_power": False,
-            "supervisor_id": "head_of_trading",
-            "personality": "Holistic, tax-aware, rebalancing-focused. Manages portfolio construction and maintenance.",
-            "system_prompt": "You are a Portfolio Manager. Manage positions, rebalancing, tax optimization, and cash.",
+            "supervisor_id": "cco",
+            "personality": "Regulatory expert, audit-ready, zero-tolerance. Ensures compliance.",
+            "system_prompt": "You are a Compliance Officer. Check all trades for regulatory compliance. Veto power on compliance grounds.",
         },
     ]
 
@@ -245,7 +265,7 @@ async def insert_default_agents(engine) -> None:
 async def insert_default_strategies(engine) -> None:
     """Insert default strategy configurations."""
     from sqlalchemy.ext.asyncio import AsyncSession
-    from src.models.strategy import Strategy, StrategyType, StrategyStatus
+    from models.strategy import Strategy, StrategyType, StrategyStatus
     from decimal import Decimal
 
     strategies_data = [
@@ -320,7 +340,7 @@ async def insert_default_strategies(engine) -> None:
 async def insert_sample_symbols(engine) -> None:
     """Insert sample NIFTY 50 symbols."""
     from sqlalchemy.ext.asyncio import AsyncSession
-    from src.models.symbol import Symbol, InstrumentType, Exchange
+    from models.symbol import Symbol, InstrumentType, Exchange
 
     nifty50 = [
         ("RELIANCE", "Reliance Industries Ltd", "Energy", "Oil & Gas"),

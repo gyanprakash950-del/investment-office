@@ -7,21 +7,19 @@ mechanisms to make the investment office self-sustaining.
 import logging
 from datetime import datetime, timedelta
 from decimal import Decimal
-from typing import TYPE_CHECKING, Optional
-from sqlalchemy import select, func, and_
-from sqlalchemy.orm import selectinload
-from sqlalchemy.ext.asyncio import AsyncSession
+from typing import TYPE_CHECKING
 
-from app.models.portfolio import Portfolio, Position
-from app.models.trading import Trade, Order
-from app.models.agent import Agent, AgentRole
-from app.models.audit import AuditLog, AuditEventType
+from sqlalchemy import and_, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from app.models.agent import Agent
 from app.models.governance import Vote, VoteStatus
-from app.models.market import Signal
-from app.core.config import settings
+from app.models.portfolio import Portfolio
+from app.models.trading import Trade
 
 if TYPE_CHECKING:
-    from app.models.portfolio import Portfolio as PortfolioModel
+    pass
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +176,7 @@ class BusinessModelService:
 
     async def _calculate_trading_costs(
         self,
-        portfolio_id: Optional[int],
+        portfolio_id: int | None,
         period_days: int,
     ) -> Decimal:
         """Calculate total trading costs (STT, stamp duty, GST, etc.)."""
@@ -359,8 +357,6 @@ class BusinessModelService:
         end_date = datetime.utcnow()
         start_date = end_date - timedelta(days=period_days)
 
-        from app.models.governance import Vote, VoteStatus
-        from app.models.market import Signal
 
         stmt = select(Vote).where(
             and_(

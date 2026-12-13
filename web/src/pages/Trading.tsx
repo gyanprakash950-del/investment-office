@@ -1,641 +1,494 @@
-import { useState } from 'react'
-import { useStore } from '../store'
+import { useEffect, useState } from 'react';
 import {
-  Plus,
-  RotateCcw,
-  FileText,
   TrendingUp,
-  X,
-  AlertTriangle,
-  ShoppingCart,
   Zap,
-  Settings,
-  Eye,
-} from 'lucide-react'
-import './Trading.css'
+  ShoppingCart,
+  RotateCcw,
+  Clock,
+  XCircle,
+  DollarSign,
+  BarChart3,
+  Plus,
+  Minus,
+  Send,
+} from 'lucide-react';
+import { useStore } from '../store';
+
+interface Order {
+  id: number;
+  symbol: string;
+  side: 'buy' | 'sell';
+  quantity: number;
+  price: number;
+  order_type: 'market' | 'limit' | 'stop';
+  status: 'pending' | 'filled' | 'partial' | 'cancelled' | 'rejected';
+  algorithm: 'twap' | 'vwap' | 'pov' | 'is';
+  agent_id: string;
+  agent_name: string;
+  created_at: string;
+  filled_quantity: number;
+  avg_fill_price: number;
+}
+
+interface Position {
+  symbol: string;
+  quantity: number;
+  avg_price: number;
+  current_price: number;
+  pnl: number;
+  pnl_pct: number;
+  value: number;
+}
 
 export function Trading() {
-  const { portfolio, orders, trades, marketData } = useStore()
-  const [activeTab, setActiveTab] = useState<'order-entry' | 'orders' | 'trades' | 'algorithms'>('order-entry')
+  const { initialize } = useStore();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [positions, setPositions] = useState<Position[]>([]);
+  const [activeTab, setActiveTab] = useState<'orders' | 'positions' | 'algorithms'>('orders');
+  const [showOrderForm, setShowOrderForm] = useState(false);
   const [orderForm, setOrderForm] = useState({
     symbol: '',
-    side: 'BUY' as 'BUY' | 'SELL',
-    quantity: '',
-    orderType: 'MARKET' as 'MARKET' | 'LIMIT' | 'STOP' | 'STOP_LIMIT',
-    limitPrice: '',
-    stopPrice: '',
-    timeInForce: 'DAY' as 'DAY' | 'GTC' | 'IOC' | 'FOK',
-    strategy: '',
-  })
-  const [selectedSymbol, setSelectedSymbol] = useState('RELIANCE')
-  const [orderPreview, setOrderPreview] = useState<any>(null)
+    side: 'buy' as 'buy' | 'sell',
+    quantity: 0,
+    price: 0,
+    order_type: 'market' as 'market' | 'limit' | 'stop',
+    algorithm: 'twap' as 'twap' | 'vwap' | 'pov' | 'is',
+  });
 
-  const symbols = Object.keys(marketData).length > 0 ? Object.keys(marketData) : ['RELIANCE', 'TCS', 'HDFCBANK', 'INFY', 'ICICIBANK', 'BAJFINANCE', 'KOTAKBANK', 'LT', 'AXISBANK', 'SBIN']
+  useEffect(() => {
+    initialize();
+    // Mock data
+    const mockOrders: Order[] = [
+      {
+        id: 1,
+        symbol: 'RELIANCE',
+        side: 'buy',
+        quantity: 500,
+        price: 2650,
+        order_type: 'limit',
+        status: 'filled',
+        algorithm: 'twap',
+        agent_id: 'trader_execution_001',
+        agent_name: 'Amit Shah',
+        created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        filled_quantity: 500,
+        avg_fill_price: 2648.50,
+      },
+      {
+        id: 2,
+        symbol: 'TCS',
+        side: 'buy',
+        quantity: 200,
+        price: 3650,
+        order_type: 'limit',
+        status: 'partial',
+        algorithm: 'vwap',
+        agent_id: 'trader_execution_001',
+        agent_name: 'Amit Shah',
+        created_at: new Date(Date.now() - 1 * 60 * 60 * 1000).toISOString(),
+        filled_quantity: 120,
+        avg_fill_price: 3645.00,
+      },
+      {
+        id: 3,
+        symbol: 'INFY',
+        side: 'sell',
+        quantity: 300,
+        price: 1480,
+        order_type: 'market',
+        status: 'filled',
+        algorithm: 'is',
+        agent_id: 'pm_equity_001',
+        agent_name: 'Vikram Singh',
+        created_at: new Date(Date.now() - 4 * 60 * 60 * 1000).toISOString(),
+        filled_quantity: 300,
+        avg_fill_price: 1482.00,
+      },
+      {
+        id: 4,
+        symbol: 'HDFCBANK',
+        side: 'buy',
+        quantity: 400,
+        price: 1580,
+        order_type: 'limit',
+        status: 'pending',
+        algorithm: 'pov',
+        agent_id: 'trader_execution_001',
+        agent_name: 'Amit Shah',
+        created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+        filled_quantity: 0,
+        avg_fill_price: 0,
+      },
+    ];
+    setOrders(mockOrders);
 
-  const handleSubmitOrder = async (e: React.FormEvent) => {
-    e.preventDefault()
-    // In real implementation, this would call the API
-    console.log('Submit order:', orderForm)
-    alert('Order submitted! (Demo mode - not connected to backend)')
-  }
+    const mockPositions: Position[] = [
+      { symbol: 'RELIANCE', quantity: 1500, avg_price: 2580, current_price: 2650, pnl: 105000, pnl_pct: 2.71, value: 3975000 },
+      { symbol: 'TCS', quantity: 800, avg_price: 3580, current_price: 3650, pnl: 56000, pnl_pct: 1.96, value: 2920000 },
+      { symbol: 'ICICIBANK', quantity: 2000, avg_price: 1020, current_price: 1085, pnl: 130000, pnl_pct: 6.37, value: 2170000 },
+      { symbol: 'HDFCBANK', quantity: 1200, avg_price: 1560, current_price: 1580, pnl: 24000, pnl_pct: 1.28, value: 1896000 },
+      { symbol: 'BAJFINANCE', quantity: 500, avg_price: 7200, current_price: 7450, pnl: 125000, pnl_pct: 3.47, value: 3725000 },
+    ];
+    setPositions(mockPositions);
+  }, [initialize]);
 
-  const tabs = [
-    { id: 'order-entry', label: 'Order Entry', icon: ShoppingCart },
-    { id: 'orders', label: 'Open Orders', icon: FileText, count: orders.filter(o => ['PENDING', 'OPEN', 'PARTIAL'].includes(o.status)).length },
-    { id: 'trades', label: 'Trade History', icon: TrendingUp, count: trades.length },
-    { id: 'algorithms', label: 'Algo Orders', icon: Zap, count: 0 },
-  ]
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'filled': return 'text-green-400 bg-green-500/10';
+      case 'partial': return 'text-yellow-400 bg-yellow-500/10';
+      case 'pending': return 'text-blue-400 bg-blue-500/10';
+      case 'cancelled': return 'text-gray-400 bg-gray-500/10';
+      case 'rejected': return 'text-red-400 bg-red-500/10';
+      default: return 'text-gray-400 bg-gray-500/10';
+    }
+  };
+
+  const getSideBg = (side: string) => side === 'buy' ? 'bg-green-500/10 border-green-500/20' : 'bg-red-500/10 border-red-500/20';
+
+  const totalPnl = positions.reduce((sum, p) => sum + p.pnl, 0);
+  const totalValue = positions.reduce((sum, p) => sum + p.value, 0);
 
   return (
-    <div className="trading-page">
-      <div className="page-header">
-        <div className="header-content">
-          <h1>Trading Desk</h1>
-          <p>Execute orders with institutional-grade algorithms and cost analysis</p>
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Trading Desk</h1>
+          <p className="text-gray-400">Order management and execution monitoring</p>
         </div>
-        <div className="header-status">
-          <span className="market-status">Market: <strong>OPEN</strong></span>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setShowOrderForm(true)}
+            className="px-4 py-2 rounded-lg bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30 transition-colors flex items-center gap-2"
+          >
+            <Plus className="w-5 h-5" />
+            New Order
+          </button>
         </div>
       </div>
 
-      <div className="tabs-nav">
-        {tabs.map((tab) => (
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-5 rounded-xl bg-gray-900/50 border border-gray-800">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-400">Total Portfolio Value</p>
+              <p className="text-2xl font-bold text-white">₹{(totalValue / 1e7).toFixed(2)} Cr</p>
+            </div>
+            <DollarSign className="w-8 h-8 text-green-400" />
+          </div>
+        </div>
+        <div className="p-5 rounded-xl bg-gray-900/50 border border-gray-800">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-400">Total P&L</p>
+              <p className={`text-2xl font-bold ${totalPnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                {totalPnl >= 0 ? '+' : ''}₹{totalPnl.toLocaleString()}
+              </p>
+            </div>
+            <TrendingUp className="w-8 h-8 text-green-400" />
+          </div>
+        </div>
+        <div className="p-5 rounded-xl bg-gray-900/50 border border-gray-800">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-400">Active Orders</p>
+              <p className="text-2xl font-bold text-white">
+                {orders.filter(o => o.status === 'pending' || o.status === 'partial').length}
+              </p>
+            </div>
+            <Clock className="w-8 h-8 text-blue-400" />
+          </div>
+        </div>
+        <div className="p-5 rounded-xl bg-gray-900/50 border border-gray-800">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-400">Open Positions</p>
+              <p className="text-2xl font-bold text-white">{positions.length}</p>
+            </div>
+            <ShoppingCart className="w-8 h-8 text-purple-400" />
+          </div>
+        </div>
+      </div>
+
+      {/* Tabs */}
+      <div className="flex rounded-lg bg-gray-900/50 border border-gray-800 p-1">
+        {(['orders', 'positions', 'algorithms'] as const).map(tab => (
           <button
-            key={tab.id}
-            className={`tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id as any)}
+            key={tab}
+            onClick={() => setActiveTab(tab)}
+            className={`flex-1 py-2 px-4 rounded-md text-sm font-medium transition-colors ${
+              activeTab === tab
+                ? 'bg-blue-500/20 text-blue-400'
+                : 'text-gray-400 hover:text-white'
+            }`}
           >
-            <tab.icon size={18} />
-            <span>{tab.label}</span>
-            {tab.count !== undefined && <span className="tab-count">{tab.count}</span>}
+            {tab.charAt(0).toUpperCase() + tab.slice(1)}
           </button>
         ))}
       </div>
 
-      <div className="trading-content">
-        {activeTab === 'order-entry' && (
-          <OrderEntryPanel
-            orderForm={orderForm}
-            setOrderForm={setOrderForm}
-            selectedSymbol={selectedSymbol}
-            setSelectedSymbol={setSelectedSymbol}
-            symbols={symbols}
-            marketData={marketData}
-            orderPreview={orderPreview}
-            setOrderPreview={setOrderPreview}
-            portfolio={portfolio}
-            onSubmit={handleSubmitOrder}
-          />
-        )}
-        {activeTab === 'orders' && (
-          <OrdersPanel orders={orders} />
-        )}
-        {activeTab === 'trades' && (
-          <TradesPanel trades={trades} />
-        )}
-        {activeTab === 'algorithms' && (
-          <AlgorithmsPanel />
-        )}
-      </div>
-    </div>
-  )
-}
-
-function OrderEntryPanel({
-  orderForm, setOrderForm, selectedSymbol, setSelectedSymbol,
-  symbols, marketData, orderPreview, setOrderPreview, portfolio, onSubmit
-}: any) {
-  const market = marketData[selectedSymbol]
-
-  const handleSymbolChange = (symbol: string) => {
-    setSelectedSymbol(symbol)
-    setOrderForm((prev: typeof orderForm) => ({ ...prev, symbol }))
-    recalculatePreview(symbol)
-  }
-
-  const recalculatePreview = (sym: string) => {
-    const mkt = marketData[sym] || marketData[selectedSymbol]
-    if (!mkt) return
-
-    const qty = parseFloat(orderForm.quantity) || 0
-    const price = orderForm.orderType === 'MARKET' ? mkt.price : (parseFloat(orderForm.limitPrice) || mkt.price)
-
-    if (qty <= 0) {
-      setOrderPreview(null)
-      return
-    }
-
-    const grossValue = price * qty
-    const brokerage = Math.max(grossValue * 0.0003, 20)
-    const stt = grossValue * 0.001
-    const exchangeCharge = grossValue * 0.0000345
-    const sebiFee = grossValue * 0.000001
-    const stampDuty = orderForm.side === 'BUY' ? grossValue * 0.00015 : 0
-    const gst = (brokerage + exchangeCharge) * 0.18
-    const dpCharges = orderForm.side === 'SELL' ? 13.5 : 0
-    const totalCosts = brokerage + stt + exchangeCharge + sebiFee + stampDuty + gst + dpCharges
-    const netValue = grossValue + (orderForm.side === 'BUY' ? totalCosts : -totalCosts)
-
-    setOrderPreview({
-      grossValue,
-      brokerage,
-      stt,
-      exchangeCharge,
-      sebiFee,
-      stampDuty,
-      gst,
-      dpCharges,
-      totalCosts,
-      netValue,
-      estimatedFill: price,
-    })
-  }
-
-  return (
-    <div className="order-entry-panel">
-      <div className="order-main">
-        <div className="symbol-selector">
-          <label>Symbol</label>
-          <div className="symbol-input-wrapper">
-            <select
-              value={selectedSymbol}
-              onChange={(e) => handleSymbolChange(e.target.value)}
-              className="symbol-select"
-            >
-              {symbols.map((sym: string) => (
-                <option key={sym} value={sym}>
-                  {sym} {marketData[sym] ? `₹${marketData[sym].price.toFixed(2)}` : ''}
-                </option>
-              ))}
-            </select>
-            {market && (
-              <div className="symbol-quote">
-                <span className="quote-price">₹${market.price.toFixed(2)}</span>
-                <span className={`quote-change ${market.change >= 0 ? 'positive' : 'negative'}`}>
-                  {market.change >= 0 ? '+' : ''}{market.change.toFixed(2)} ({market.change_pct >= 0 ? '+' : ''}{market.change_pct.toFixed(2)}%)
-                </span>
-              </div>
-            )}
+      {/* Orders Tab */}
+      {activeTab === 'orders' && (
+        <div className="rounded-xl bg-gray-900/50 border border-gray-800 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-800 bg-gray-800/50">
+                  {['Symbol', 'Side', 'Qty', 'Filled', 'Price', 'Avg Fill', 'Type', 'Algo', 'Agent', 'Status', 'Time', 'Actions'].map(col => (
+                    <th key={col} className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-800">
+                {orders.map(order => (
+                  <tr key={order.id} className="hover:bg-gray-800/50 transition-colors">
+                    <td className="px-4 py-3">
+                      <span className="font-mono font-medium text-white">{order.symbol}</span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${getSideBg(order.side)}`}>
+                        {order.side.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">{order.quantity.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">{order.filled_quantity.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">₹{order.price.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">
+                      {order.avg_fill_price > 0 ? `₹${order.avg_fill_price.toLocaleString()}` : '-'}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded text-xs bg-gray-700 text-gray-300">
+                        {order.order_type.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="px-2 py-0.5 rounded text-xs bg-purple-500/20 text-purple-400">
+                        {order.algorithm.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-300">{order.agent_name}</td>
+                    <td className="px-4 py-3">
+                      <span className={`px-2 py-0.5 rounded text-xs font-medium ${getStatusColor(order.status)}`}>
+                        {order.status.toUpperCase()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-sm text-gray-400">
+                      {new Date(order.created_at).toLocaleTimeString()}
+                    </td>
+                    <td className="px-4 py-3">
+                      {order.status === 'pending' || order.status === 'partial' ? (
+                        <button className="p-1.5 hover:bg-red-500/20 text-red-400 rounded transition-colors" title="Cancel">
+                          <XCircle className="w-4 h-4" />
+                        </button>
+                      ) : (
+                        <span className="text-gray-500">-</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
+      )}
 
-        <form onSubmit={onSubmit} className="order-form">
-          <div className="form-row">
-            <div className="form-group">
-              <label>Side</label>
-              <div className="side-buttons">
-                <button
-                  type="button"
-                  className={`side-btn ${orderForm.side === 'BUY' ? 'active buy' : ''}`}
-                  onClick={() => {
-                    setOrderForm((prev: typeof orderForm) => ({ ...prev, side: 'BUY' }))
-                    recalculatePreview(selectedSymbol)
-                  }}
-                >
-                  BUY
-                </button>
-                <button
-                  type="button"
-                  className={`side-btn ${orderForm.side === 'SELL' ? 'active sell' : ''}`}
-                  onClick={() => {
-                    setOrderForm((prev: typeof orderForm) => ({ ...prev, side: 'SELL' }))
-                    recalculatePreview(selectedSymbol)
-                  }}
-                >
-                  SELL
-                </button>
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label>Order Type</label>
-              <select
-                value={orderForm.orderType}
-                onChange={(e) => {
-                  setOrderForm((prev: typeof orderForm) => ({ ...prev, orderType: e.target.value as 'MARKET' | 'LIMIT' | 'STOP' | 'STOP_LIMIT' }))
-                  recalculatePreview(selectedSymbol)
-                }}
-                className="form-select"
-              >
-                <option value="MARKET">Market</option>
-                <option value="LIMIT">Limit</option>
-                <option value="STOP">Stop</option>
-                <option value="STOP_LIMIT">Stop Limit</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label>Time in Force</label>
-              <select
-                value={orderForm.timeInForce}
-                onChange={(e) => setOrderForm((prev: typeof orderForm) => ({ ...prev, timeInForce: e.target.value as 'DAY' | 'GTC' | 'IOC' | 'FOK' }))}
-                className="form-select"
-              >
-                <option value="DAY">DAY</option>
-                <option value="GTC">GTC</option>
-                <option value="IOC">IOC</option>
-                <option value="FOK">FOK</option>
-              </select>
-            </div>
+      {/* Positions Tab */}
+      {activeTab === 'positions' && (
+        <div className="rounded-xl bg-gray-900/50 border border-gray-800 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-gray-800 bg-gray-800/50">
+                  {['Symbol', 'Quantity', 'Avg Price', 'Current', 'Value', 'P&L', 'P&L %', 'Actions'].map(col => (
+                    <th key={col} className="px-4 py-3 text-left text-xs font-semibold text-gray-400 uppercase tracking-wider">
+                      {col}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-800">
+                {positions.map(pos => (
+                  <tr key={pos.symbol} className="hover:bg-gray-800/50 transition-colors">
+                    <td className="px-4 py-3">
+                      <span className="font-mono font-medium text-white">{pos.symbol}</span>
+                    </td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">{pos.quantity.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-gray-300 font-mono">₹{pos.avg_price.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-white font-mono">₹{pos.current_price.toLocaleString()}</td>
+                    <td className="px-4 py-3 text-white font-mono">₹{(pos.value / 1e5).toFixed(1)}L</td>
+                    <td className="px-4 py-3">
+                      <span className={`font-mono font-medium ${pos.pnl >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {pos.pnl >= 0 ? '+' : ''}₹{pos.pnl.toLocaleString()}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`font-mono font-medium ${pos.pnl_pct >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                        {pos.pnl_pct >= 0 ? '+' : ''}{pos.pnl_pct.toFixed(2)}%
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <button className="p-1.5 hover:bg-green-500/20 text-green-400 rounded transition-colors" title="Add">
+                          <Plus className="w-4 h-4" />
+                        </button>
+                        <button className="p-1.5 hover:bg-red-500/20 text-red-400 rounded transition-colors" title="Reduce">
+                          <Minus className="w-4 h-4" />
+                        </button>
+                        <button className="p-1.5 hover:bg-blue-500/20 text-blue-400 rounded transition-colors" title="Close">
+                          <RotateCcw className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+        </div>
+      )}
 
-          <div className="form-row">
-            <div className="form-group">
-              <label>Quantity</label>
-              <div className="quantity-input">
-                <input
-                  type="number"
-                  value={orderForm.quantity}
-                  onChange={(e) => {
-                    setOrderForm((prev: typeof orderForm) => ({ ...prev, quantity: e.target.value }))
-                    recalculatePreview(selectedSymbol)
-                  }}
-                  placeholder="Enter quantity"
-                  min="1"
-                  step="1"
-                  className="form-input"
-                />
-                <div className="qty-buttons">
-                  <button type="button" onClick={() => adjustQty(100)}>+100</button>
-                  <button type="button" onClick={() => adjustQty(1000)}>+1K</button>
-                  <button type="button" onClick={() => adjustQty(-100)}>-100</button>
+      {/* Algorithms Tab */}
+      {activeTab === 'algorithms' && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {[
+            { id: 'twap', name: 'TWAP', desc: 'Time-Weighted Average Price - Execute evenly over time', icon: Clock },
+            { id: 'vwap', name: 'VWAP', desc: 'Volume-Weighted Average Price - Follow market volume profile', icon: BarChart3 },
+            { id: 'pov', name: 'POV', desc: 'Percentage of Volume - Participate at fixed % of market volume', icon: TrendingUp },
+            { id: 'is', name: 'Implementation Shortfall', desc: 'Minimize market impact vs arrival price', icon: Zap },
+          ].map(algo => (
+            <div key={algo.id} className="p-5 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-gray-700 transition-colors">
+              <div className="flex items-start gap-4">
+                <div className="p-3 rounded-xl bg-purple-500/10 text-purple-400">
+                  <algo.icon className="w-6 h-6" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-white">{algo.name}</h3>
+                  <p className="text-sm text-gray-400 mt-1">{algo.desc}</p>
+                  <div className="mt-3 flex items-center gap-3 text-xs text-gray-500">
+                    <span className="px-2 py-0.5 rounded bg-gray-700">Best for: Large orders</span>
+                    <span className="px-2 py-0.5 rounded bg-gray-700">Low urgency</span>
+                  </div>
                 </div>
               </div>
             </div>
+          ))}
+        </div>
+      )}
 
-            {(orderForm.orderType === 'LIMIT' || orderForm.orderType === 'STOP_LIMIT') && (
-              <div className="form-group">
-                <label>Limit Price (₹)</label>
+      {/* Order Form Modal */}
+      {showOrderForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/70" onClick={() => setShowOrderForm(false)} />
+          <div className="relative w-full max-w-md bg-gray-900 border border-gray-700 rounded-xl p-6">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-white">New Order</h2>
+              <button onClick={() => setShowOrderForm(false)} className="p-2 hover:bg-gray-800 rounded-lg transition-colors">
+                <XCircle className="w-5 h-5 text-gray-400" />
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Symbol</label>
                 <input
-                  type="number"
-                  value={orderForm.limitPrice}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-                    setOrderForm((prev: typeof orderForm) => ({ ...prev, limitPrice: e.target.value }))
-                    recalculatePreview(selectedSymbol)
+                  type="text"
+                  value={orderForm.symbol}
+                  onChange={e => setOrderForm({ ...orderForm, symbol: e.target.value.toUpperCase() })}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                  placeholder="RELIANCE"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Side</label>
+                  <select
+                    value={orderForm.side}
+                    onChange={e => setOrderForm({ ...orderForm, side: e.target.value as 'buy' | 'sell' })}
+                    className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-blue-500 focus:outline-none"
+                  >
+                    <option value="buy">Buy</option>
+                    <option value="sell">Sell</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Order Type</label>
+                  <select
+                    value={orderForm.order_type}
+                    onChange={e => setOrderForm({ ...orderForm, order_type: e.target.value as 'market' | 'limit' | 'stop' })}
+                    className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-blue-500 focus:outline-none"
+                  >
+                    <option value="market">Market</option>
+                    <option value="limit">Limit</option>
+                    <option value="stop">Stop</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Quantity</label>
+                  <input
+                    type="number"
+                    value={orderForm.quantity}
+                    onChange={e => setOrderForm({ ...orderForm, quantity: parseInt(e.target.value) || 0 })}
+                    className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                    placeholder="100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Price (Limit/Stop)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={orderForm.price}
+                    onChange={e => setOrderForm({ ...orderForm, price: parseFloat(e.target.value) || 0 })}
+                    className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:border-blue-500 focus:outline-none"
+                    placeholder="2650.00"
+                    disabled={orderForm.order_type === 'market'}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm text-gray-400 mb-1">Algorithm</label>
+                <select
+                  value={orderForm.algorithm}
+                  onChange={e => setOrderForm({ ...orderForm, algorithm: e.target.value as 'twap' | 'vwap' | 'pov' | 'is' })}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-white focus:border-blue-500 focus:outline-none"
+                >
+                  <option value="twap">TWAP</option>
+                  <option value="vwap">VWAP</option>
+                  <option value="pov">POV</option>
+                  <option value="is">Implementation Shortfall</option>
+                </select>
+              </div>
+
+              <div className="flex gap-3 pt-4">
+                <button
+                  onClick={() => setShowOrderForm(false)}
+                  className="flex-1 px-4 py-2 rounded-lg bg-gray-800 border border-gray-700 text-gray-400 hover:text-white transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    // Submit order logic here
+                    setShowOrderForm(false);
                   }}
-                  placeholder="Limit price"
-                  step="0.05"
-                  min="0.05"
-                  className="form-input"
-                />
+                  className="flex-1 px-4 py-2 rounded-lg bg-green-500/20 text-green-400 border border-green-500/30 hover:bg-green-500/30 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Send className="w-4 h-4" />
+                  Submit Order
+                </button>
               </div>
-            )}
-
-            {(orderForm.orderType === 'STOP' || orderForm.orderType === 'STOP_LIMIT') && (
-              <div className="form-group">
-                <label>Stop Price (₹)</label>
-                <input
-                  type="number"
-                  value={orderForm.stopPrice}
-                  onChange={(e) => setOrderForm((prev: typeof orderForm) => ({ ...prev, stopPrice: e.target.value }))}
-                  placeholder="Stop price"
-                  step="0.05"
-                  min="0.05"
-                  className="form-input"
-                />
-              </div>
-            )}
-          </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label>Strategy (Optional)</label>
-              <input
-                type="text"
-                value={orderForm.strategy}
-                onChange={(e) => setOrderForm((prev: typeof orderForm) => ({ ...prev, strategy: e.target.value }))}
-                placeholder="e.g., momentum_breakout"
-                className="form-input"
-              />
             </div>
           </div>
-
-          <div className="form-actions">
-            <button type="submit" className={`btn submit-btn ${orderForm.side.toLowerCase()}`} disabled={!orderForm.quantity || parseFloat(orderForm.quantity) <= 0}>
-              <Zap size={18} />
-              <span>Submit {orderForm.side} Order</span>
-            </button>
-            <button type="button" className="btn secondary" onClick={() => setOrderForm((prev: typeof orderForm) => ({ ...prev, quantity: '', limitPrice: '', stopPrice: '', strategy: '' }))}>
-              <RotateCcw size={18} />
-              <span>Clear</span>
-            </button>
-          </div>
-        </form>
-      </div>
-
-      <div className="order-sidebar">
-        {market && (
-          <MarketDepthPanel symbol={selectedSymbol} market={market} />
-        )}
-
-        {orderPreview && (
-          <CostAnalysisPanel preview={orderPreview} side={orderForm.side} portfolio={portfolio} />
-        )}
-
-        <QuickActionsPanel />
-      </div>
-    </div>
-  )
-
-  function adjustQty(delta: number) {
-    setOrderForm((prev: typeof orderForm) => {
-      const current = parseFloat(prev.quantity) || 0
-      const newQty = Math.max(1, current + delta)
-      return { ...prev, quantity: newQty.toString() }
-    })
-    // Recalculate preview will be triggered by the onChange handler
-  }
-}
-
-function MarketDepthPanel({ symbol, market }: { symbol: string; market: any }) {
-  return (
-    <div className="panel-card">
-      <div className="panel-header">
-        <h3>Market Depth - {symbol}</h3>
-      </div>
-      <div className="depth-data">
-        <div className="depth-side asks">
-          <div className="depth-header">ASKS</div>
-          <div className="depth-levels">
-            {[1,2,3,4,5].map((i: number) => (
-              <div key={i} className="depth-level ask">
-                <span>₹${(market.ask + i * 0.05).toFixed(2)}</span>
-                <span>{(Math.random() * 50000 + 10000).toFixed(0)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div className="spread">
-          <div className="spread-value">Spread: ₹${(market.ask - market.bid).toFixed(2)}</div>
-          <div className="spread-pct">({((market.ask - market.bid) / market.price * 100).toFixed(3)}%)</div>
-        </div>
-        <div className="depth-side bids">
-          <div className="depth-levels">
-            {[1,2,3,4,5].map((i: number) => (
-              <div key={i} className="depth-level bid">
-                <span>₹${(market.bid - i * 0.05).toFixed(2)}</span>
-                <span>{(Math.random() * 50000 + 10000).toFixed(0)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="depth-header">BIDS</div>
-        </div>
-      </div>
-      <div className="market-stats">
-        <div className="stat"><span>Open</span><strong>₹${market.price.toFixed(2)}</strong></div>
-        <div className="stat"><span>High</span><strong>₹${market.high.toFixed(2)}</strong></div>
-        <div className="stat"><span>Low</span><strong>₹${market.low.toFixed(2)}</strong></div>
-        <div className="stat"><span>Volume</span><strong>${(market.volume / 1e5).toFixed(1)}L</strong></div>
-      </div>
-    </div>
-  )
-}
-
-function CostAnalysisPanel({ preview, side, portfolio }: { preview: any; side: string; portfolio: any }) {
-  const isBuy = side === 'BUY'
-  const requiredCash = isBuy ? preview.netValue : 0
-  const availableCash = portfolio?.cash_balance || 0
-  const sufficient = availableCash >= requiredCash
-
-  return (
-    <div className="panel-card">
-      <div className="panel-header">
-        <h3>Cost Analysis</h3>
-      </div>
-      <div className="cost-breakdown">
-        <div className="cost-row"><span>Gross Value</span><strong>₹${formatNumber(preview.grossValue)}</strong></div>
-        <div className="cost-divider" />
-        <div className="cost-row"><span>Brokerage</span><span>₹${preview.brokerage.toFixed(2)}</span></div>
-        <div className="cost-row"><span>STT</span><span>₹${preview.stt.toFixed(2)}</span></div>
-        <div className="cost-row"><span>Exchange Charges</span><span>₹${preview.exchangeCharge.toFixed(2)}</span></div>
-        <div className="cost-row"><span>SEBI Fee</span><span>₹${preview.sebiFee.toFixed(4)}</span></div>
-        <div className="cost-row"><span>Stamp Duty</span><span>₹${preview.stampDuty.toFixed(2)}</span></div>
-        <div className="cost-row"><span>GST</span><span>₹${preview.gst.toFixed(2)}</span></div>
-        <div className="cost-row"><span>DP Charges</span><span>₹${preview.dpCharges.toFixed(2)}</span></div>
-        <div className="cost-divider" />
-        <div className="cost-row total"><span>Total Costs</span><strong>₹${formatNumber(preview.totalCosts)}</strong></div>
-        <div className="cost-row net"><span>Net {isBuy ? 'Debit' : 'Credit'}</span><strong>₹${formatNumber(preview.netValue)}</strong></div>
-      </div>
-      {isBuy && (
-        <div className="cash-check">
-          <div className={`check-row ${sufficient ? 'pass' : 'fail'}`}>
-            <span>Available Cash</span>
-            <strong>₹${formatNumber(availableCash)}</strong>
-          </div>
-          <div className={`check-row ${sufficient ? 'pass' : 'fail'}`}>
-            <span>Required</span>
-            <strong>₹${formatNumber(requiredCash)}</strong>
-          </div>
-          <div className={`check-row ${sufficient ? 'pass' : 'fail'}`}>
-            <span>Remaining</span>
-            <strong>₹${formatNumber(availableCash - requiredCash)}</strong>
-          </div>
-          {!sufficient && (
-            <div className="insufficient-warning">
-              <AlertTriangle size={16} />
-              <span>Insufficient cash for this order</span>
-            </div>
-          )}
         </div>
       )}
     </div>
-  )
-}
-
-function QuickActionsPanel() {
-  return (
-    <div className="panel-card">
-      <div className="panel-header">
-        <h3>Quick Actions</h3>
-      </div>
-      <div className="quick-actions-grid">
-        <button className="quick-action-btn">
-          <Zap size={20} />
-          <span>Square Off All</span>
-        </button>
-        <button className="quick-action-btn">
-          <RotateCcw size={20} />
-          <span>Rebalance</span>
-        </button>
-        <button className="quick-action-btn">
-          <Settings size={20} />
-          <span>Algo Orders</span>
-        </button>
-        <button className="quick-action-btn">
-          <Eye size={20} />
-          <span>Order History</span>
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function OrdersPanel({ orders }: { orders: any[] }) {
-  const openOrders = orders.filter(o => ['PENDING', 'OPEN', 'PARTIAL'].includes(o.status))
-
-  return (
-    <div className="orders-panel">
-      <div className="panel-header">
-        <h3>Open Orders ({openOrders.length})</h3>
-      </div>
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Order ID</th>
-              <th>Symbol</th>
-              <th>Side</th>
-              <th>Type</th>
-              <th>Qty</th>
-              <th>Filled</th>
-              <th>Price</th>
-              <th>Status</th>
-              <th>Strategy</th>
-              <th>Time</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {openOrders.map((order, i) => (
-              <tr key={i}>
-                <td>#{order.id}</td>
-                <td><strong>{order.symbol}</strong></td>
-                <td><span className={`side-badge ${order.side.toLowerCase()}`}>{order.side}</span></td>
-                <td>{order.order_type}</td>
-                <td>{order.quantity.toLocaleString()}</td>
-                <td>{order.filled_quantity.toLocaleString()}</td>
-                <td>{order.limit_price ? `₹${order.limit_price}` : 'Market'}</td>
-                <td><span className={`status-badge ${order.status.toLowerCase()}`}>{order.status}</span></td>
-                <td>{order.strategy_name || '-'}</td>
-                <td>{formatTime(order.submitted_at)}</td>
-                <td>
-                  <button className="icon-btn-sm danger" title="Cancel Order">
-                    <X size={14} />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {openOrders.length === 0 && (
-              <tr>
-                <td colSpan={11} className="empty-state">No open orders</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
-function TradesPanel({ trades }: { trades: any[] }) {
-  return (
-    <div className="trades-panel">
-      <div className="panel-header">
-        <h3>Trade History ({trades.length})</h3>
-      </div>
-      <div className="table-wrapper">
-        <table>
-          <thead>
-            <tr>
-              <th>Trade ID</th>
-              <th>Symbol</th>
-              <th>Side</th>
-              <th>Qty</th>
-              <th>Price</th>
-              <th>Value</th>
-              <th>Costs</th>
-              <th>Net</th>
-              <th>Strategy</th>
-              <th>Time</th>
-            </tr>
-          </thead>
-          <tbody>
-            {trades.slice().reverse().map((trade, i) => (
-              <tr key={i}>
-                <td>#{trade.id}</td>
-                <td><strong>{trade.symbol}</strong></td>
-                <td><span className={`side-badge ${trade.side.toLowerCase()}`}>{trade.side}</span></td>
-                <td>{trade.quantity.toLocaleString()}</td>
-                <td>₹${trade.price.toFixed(2)}</td>
-                <td>₹${formatNumber(trade.price * trade.quantity)}</td>
-                <td>₹${formatNumber(trade.total_costs)}</td>
-                <td className={trade.net_value >= 0 ? 'positive' : 'negative'}>
-                  ₹${formatNumber(trade.net_value)}
-                </td>
-                <td>{trade.strategy_name || '-'}</td>
-                <td>{formatTime(trade.executed_at)}</td>
-              </tr>
-            ))}
-            {trades.length === 0 && (
-              <tr>
-                <td colSpan={10} className="empty-state">No trades yet</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  )
-}
-
-function AlgorithmsPanel() {
-  const algoOrders = [
-    { id: 1, name: 'TWAP HDFCBANK BUY', symbol: 'HDFCBANK', side: 'BUY', totalQty: 50000, filled: 12500, slices: 10, interval: '5 min', status: 'RUNNING', avgPrice: 1567.40 },
-    { id: 2, name: 'VWAP TCS SELL', symbol: 'TCS', side: 'SELL', totalQty: 25000, filled: 0, slices: 8, interval: 'Volume%', status: 'PENDING', avgPrice: null },
-    { id: 3, name: 'POV RELIANCE BUY', symbol: 'RELIANCE', side: 'BUY', totalQty: 10000, filled: 3200, slices: 20, interval: '10%', status: 'RUNNING', avgPrice: 2456.80 },
-    { id: 4, name: 'IS INFRAT BUY', symbol: 'INFRAT', side: 'BUY', totalQty: 15000, filled: 15000, slices: 12, interval: 'Adaptive', status: 'COMPLETED', avgPrice: 456.20 },
-  ]
-
-  return (
-    <div className="algorithms-panel">
-      <div className="panel-header">
-        <h3>Algorithmic Orders</h3>
-        <button className="btn secondary">
-          <Plus size={18} />
-          <span>New Algo</span>
-        </button>
-      </div>
-      <div className="algo-grid">
-        {algoOrders.map((algo, i) => (
-          <div key={i} className="algo-card">
-            <div className="algo-header">
-              <h4>{algo.name}</h4>
-              <span className={`algo-status ${algo.status.toLowerCase()}`}>{algo.status}</span>
-            </div>
-            <div className="algo-details">
-              <div className="detail"><span>{algo.symbol}</span><strong>{algo.side}</strong></div>
-              <div className="detail"><span>Total Qty</span><strong>{algo.totalQty.toLocaleString()}</strong></div>
-              <div className="detail"><span>Filled</span><strong>{algo.filled.toLocaleString()}</strong></div>
-              <div className="detail"><span>Progress</span><strong>{((algo.filled / algo.totalQty) * 100).toFixed(1)}%</strong></div>
-              <div className="detail"><span>Slices</span><strong>{algo.slices}</strong></div>
-              <div className="detail"><span>Interval</span><strong>{algo.interval}</strong></div>
-              {algo.avgPrice && <div className="detail"><span>Avg Price</span><strong>₹${algo.avgPrice.toFixed(2)}</strong></div>}
-            </div>
-            <div className="algo-progress">
-              <div className="progress-bar">
-                <div className="progress-fill" style={{ width: `${(algo.filled / algo.totalQty) * 100}%` }} />
-              </div>
-            </div>
-            <div className="algo-actions">
-              <button className="icon-btn-sm" title="Pause">⏸</button>
-              <button className="icon-btn-sm" title="Modify">✎</button>
-              <button className="icon-btn-sm danger" title="Cancel">✕</button>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function formatNumber(num: number): string {
-  if (num >= 1e7) return (num / 1e7).toFixed(2) + 'Cr'
-  if (num >= 1e5) return (num / 1e5).toFixed(2) + 'L'
-  if (num >= 1e3) return (num / 1e3).toFixed(2) + 'K'
-  return num.toFixed(2)
-}
-
-function formatTime(timestamp: string): string {
-  const date = new Date(timestamp)
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  );
 }

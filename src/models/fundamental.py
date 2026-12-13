@@ -8,7 +8,7 @@ from typing import Annotated, Optional
 from sqlalchemy import Date, DateTime, ForeignKey, Index, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.models.base import Base, created_at
+from models.base import Base, created_at
 
 
 class PeriodType(str, enum.Enum):

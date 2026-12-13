@@ -2,19 +2,33 @@
 
 import logging
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
+from app.api.routes import (
+    agents,
+    audit,
+    auth,
+    config,
+    governance,
+    market,
+    portfolios,
+    strategies,
+    trading,
+)
 from app.core.config import settings
-from app.core.database import init_db, close_db, get_db, get_session_factory
-from app.api.routes import agents, portfolios, trading, market, governance, audit, config, strategies
-from app.ws.server import manager as ws_manager
-from app.telegram.bot import bot as telegram_bot
-from app.services.scheduler import scheduler_manager, setup_default_tasks
-from app.services.market_data import MarketDataService
-from app.services.trading import TradingService
+from app.core.database import close_db, get_db, get_session_factory, init_db
 from app.services.agent_manager import AgentManager
+from app.services.market_data import MarketDataService
+from app.services.scheduler import scheduler_manager, setup_default_tasks
+from app.services.trading import TradingService
+from app.telegram.bot import bot as telegram_bot
+from app.ws.server import manager as ws_manager
 
 # Configure logging
 logging.basicConfig(
@@ -95,6 +109,9 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     """Create FastAPI application."""
+    # Rate limiter
+    limiter = Limiter(key_func=get_remote_address)
+
     app = FastAPI(
         title="Investment Office API",
         description="Full-stack investment office simulation with 13 specialized agents",
@@ -104,13 +121,17 @@ def create_app() -> FastAPI:
         redoc_url="/redoc" if settings.debug else None,
     )
 
-    # CORS middleware
+    # Rate limiter
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+    # CORS middleware - secure configuration
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+        allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
     )
 
     # Exception handlers
@@ -142,6 +163,7 @@ def create_app() -> FastAPI:
         }
 
     # Include API routes
+    app.include_router(auth.router)  # Auth first - no auth required
     app.include_router(agents.router)
     app.include_router(portfolios.router)
     app.include_router(trading.router)
@@ -151,10 +173,35 @@ def create_app() -> FastAPI:
     app.include_router(config.router)
     app.include_router(strategies.router)
 
-    # WebSocket endpoint
+    # Mount static files for React build (production) - AFTER API routes
+    # NOTE: For production, frontend is served by Vercel, backend by Render
+    # This mount is only for local development when building frontend
+    # frontend_dist = os.path.join(os.path.dirname(__file__), "..", "web", "dist")
+    # if os.path.exists(frontend_dist):
+    #     app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="static")
+
+    # WebSocket endpoint with JWT authentication
     @app.websocket("/ws")
     async def websocket_endpoint(websocket):
+        from app.core.database import get_db
         from app.ws.server import WSEventHandler
+
+        # Extract token from query params
+        token = websocket.query_params.get("token")
+        user = None
+        if token:
+            # Manually validate token
+            from app.core.auth import decode_access_token
+            try:
+                payload = decode_access_token(token)
+                user = payload.get("sub")
+            except Exception:
+                pass
+
+        # Require authentication for WebSocket
+        if not user:
+            await websocket.close(code=4001, reason="Authentication required")
+            return
 
         # Accept connection
         await ws_manager.connect(websocket, ["general"])
@@ -173,10 +220,27 @@ def create_app() -> FastAPI:
             finally:
                 ws_manager.disconnect(websocket)
 
-    # WebSocket with channels
+    # WebSocket with channels and JWT authentication
     @app.websocket("/ws/{channels}")
     async def websocket_channels(websocket, channels: str):
+        from app.core.auth import decode_access_token
+        from app.core.database import get_db
         from app.ws.server import WSEventHandler
+
+        # Extract token from query params
+        token = websocket.query_params.get("token")
+        user = None
+        if token:
+            try:
+                payload = decode_access_token(token)
+                user = payload.get("sub")
+            except Exception:
+                pass
+
+        # Require authentication for WebSocket
+        if not user:
+            await websocket.close(code=4001, reason="Authentication required")
+            return
 
         channel_list = channels.split(",")
         await ws_manager.connect(websocket, channel_list)

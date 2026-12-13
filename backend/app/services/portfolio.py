@@ -4,17 +4,18 @@ import logging
 from datetime import datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
-from sqlalchemy import select, and_, func
+
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.portfolio import Portfolio, Position, PortfolioStatus, PositionSide
-from app.models.trading import Order, Trade, OrderSide, OrderStatus
+from app.models.portfolio import Portfolio, PortfolioStatus, Position, PositionSide
+from app.models.trading import OrderSide, Trade
 from app.schemas.portfolio import PortfolioCreate, PortfolioUpdate, PositionCreate, PositionUpdate
 from app.services.cost_engine import CostEngine, calculate_total_costs
 
 if TYPE_CHECKING:
-    from app.models.agent import Agent
+    pass
 
 logger = logging.getLogger(__name__)
 
@@ -375,26 +376,25 @@ class PortfolioService:
                 position.avg_entry_price = float(new_cost / new_quantity) if new_quantity > 0 else 0
                 position.quantity = new_quantity
                 position.total_cost = new_cost
+            # Reducing/flipping position
+            elif quantity_change >= position.quantity:
+                # Close and flip
+                realized = (Decimal(str(price)) - Decimal(str(position.avg_entry_price))) * Decimal(str(position.quantity))
+                if position.side == PositionSide.SHORT:
+                    realized = -realized
+                position.realized_pnl += realized
+                position.quantity = quantity_change - position.quantity
+                position.side = side
+                position.avg_entry_price = price
+                position.total_cost = Decimal(str(position.quantity)) * Decimal(str(price))
             else:
-                # Reducing/flipping position
-                if quantity_change >= position.quantity:
-                    # Close and flip
-                    realized = (Decimal(str(price)) - Decimal(str(position.avg_entry_price))) * Decimal(str(position.quantity))
-                    if position.side == PositionSide.SHORT:
-                        realized = -realized
-                    position.realized_pnl += realized
-                    position.quantity = quantity_change - position.quantity
-                    position.side = side
-                    position.avg_entry_price = price
-                    position.total_cost = Decimal(str(position.quantity)) * Decimal(str(price))
-                else:
-                    # Partial close
-                    realized = (Decimal(str(price)) - Decimal(str(position.avg_entry_price))) * Decimal(str(quantity_change))
-                    if position.side == PositionSide.SHORT:
-                        realized = -realized
-                    position.realized_pnl += realized
-                    position.quantity -= quantity_change
-                    position.total_cost = Decimal(str(position.quantity)) * Decimal(str(position.avg_entry_price))
+                # Partial close
+                realized = (Decimal(str(price)) - Decimal(str(position.avg_entry_price))) * Decimal(str(quantity_change))
+                if position.side == PositionSide.SHORT:
+                    realized = -realized
+                position.realized_pnl += realized
+                position.quantity -= quantity_change
+                position.total_cost = Decimal(str(position.quantity)) * Decimal(str(position.avg_entry_price))
         else:
             # Create new position
             position = Position(

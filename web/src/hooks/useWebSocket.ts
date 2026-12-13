@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback, useState } from 'react'
 
-const WS_URL = 'ws://localhost:8000/ws'
+const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws'
 
 export function useWebSocket() {
   const wsRef = useRef<WebSocket | null>(null)
@@ -9,6 +9,10 @@ export function useWebSocket() {
   const reconnectAttempts = useRef(0)
   const maxReconnectAttempts = 10
   const baseReconnectDelay = 1000
+
+  // Use refs to break circular dependency between connect and scheduleReconnect
+  const connectRef = useRef<() => WebSocket | null>(() => null)
+  const scheduleReconnectRef = useRef<() => void>(() => {})
 
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
@@ -27,7 +31,7 @@ export function useWebSocket() {
     ws.onclose = () => {
       console.log('WebSocket disconnected')
       setConnected(false)
-      scheduleReconnect()
+      scheduleReconnectRef.current()
     }
 
     ws.onerror = (error) => {
@@ -46,9 +50,13 @@ export function useWebSocket() {
     const delay = baseReconnectDelay * Math.pow(2, reconnectAttempts.current)
     reconnectTimeoutRef.current = setTimeout(() => {
       reconnectAttempts.current++
-      connect()
+      connectRef.current()
     }, delay)
-  }, [connect])
+  }, [])
+
+  // Assign to refs after both are defined
+  connectRef.current = connect
+  scheduleReconnectRef.current = scheduleReconnect
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
@@ -62,16 +70,16 @@ export function useWebSocket() {
     setConnected(false)
   }, [])
 
-  const send = useCallback((data: any) => {
+  const send = useCallback((data: unknown) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(data))
     }
   }, [])
 
   useEffect(() => {
-    connect()
+    connectRef.current()
     return () => disconnect()
-  }, [connect, disconnect])
+  }, [disconnect])
 
-  return { connected, connect, disconnect, send }
+  return { connected, connect: connectRef.current, disconnect, send }
 }

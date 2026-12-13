@@ -3,24 +3,25 @@
 import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
+
 from sqlalchemy import (
-    String,
-    Integer,
-    Float,
+    JSON,
     Boolean,
     DateTime,
-    ForeignKey,
     Enum,
+    Float,
     Index,
+    Integer,
+    String,
     Text,
-    JSON,
     UniqueConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.database import Base
 
 if TYPE_CHECKING:
-    from app.models.agent import Agent
+    pass
 
 
 class ConfigScope(str, enum.Enum):

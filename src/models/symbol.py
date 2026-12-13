@@ -7,7 +7,7 @@ from typing import Annotated, Optional
 from sqlalchemy import Enum as SQLEnum, Index, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.models.base import Base, created_at, updated_at
+from models.base import Base, created_at, updated_at
 
 
 class InstrumentType(str, enum.Enum):

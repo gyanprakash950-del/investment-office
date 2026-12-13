@@ -2,8 +2,16 @@
 
 from datetime import datetime
 from typing import Any
-from pydantic import BaseModel, Field, ConfigDict
-from app.models.governance import VoteType, VoteStatus, DeliberationType, DeliberationStatus, PerformanceReviewType
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.governance import (
+    DeliberationStatus,
+    DeliberationType,
+    PerformanceReviewType,
+    VoteStatus,
+    VoteType,
+)
 
 
 class VoteBase(BaseModel):

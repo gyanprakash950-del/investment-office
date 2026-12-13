@@ -1,18 +1,23 @@
 """API dependencies."""
 
-from typing import AsyncGenerator
-from fastapi import Depends, HTTPException, status
+from collections.abc import AsyncGenerator
+
+from fastapi import Depends, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.auth import get_admin_user, get_current_active_user
+from app.core.auth import get_current_user as auth_get_current_user
 from app.core.database import get_db as get_db_session
 from app.services.agent_manager import AgentManager
-from app.services.portfolio import PortfolioService
-from app.services.trading import TradingService
-from app.services.market_data import MarketDataService
-from app.services.governance import GovernanceService
 from app.services.audit import AuditService
 from app.services.config import ConfigService
+from app.services.governance import GovernanceService
+from app.services.market_data import MarketDataService
+from app.services.portfolio import PortfolioService
 from app.services.strategy import StrategyService
+from app.services.trading import TradingService
 
 
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
@@ -64,19 +69,36 @@ def get_strategy_service(db: AsyncSession = Depends(get_db)) -> StrategyService:
 # Pagination
 def get_pagination(skip: int = 0, limit: int = 100) -> dict:
     """Get pagination parameters."""
-    return {"skip": skip, "limit": min(limit, 1000)}
+    return {"skip": skip, "limit": min(limit, 200)}
 
 
-# Authentication placeholder - would integrate with actual auth system
-async def get_current_user() -> dict:
-    """Get current user (placeholder for auth)."""
-    return {"user_id": "system", "role": "admin"}
+# Rate Limiting
+_limiter: Limiter | None = None
+
+
+def get_limiter() -> Limiter:
+    """Get or create rate limiter instance."""
+    global _limiter
+    if _limiter is None:
+        _limiter = Limiter(key_func=get_remote_address)
+    return _limiter
+
+
+def rate_limit(request: Request, limit: str = "60/minute"):
+    """Rate limit dependency."""
+    limiter = get_limiter()
+    return limiter.limit(limit)(lambda: None)
+
+
+# Re-export auth dependencies
+get_current_active_user = get_current_active_user  # noqa: PLW0127
+get_admin_user = get_admin_user  # noqa: PLW0127
 
 
 async def get_current_agent(
     db: AsyncSession = Depends(get_db),
-    current_user: dict = Depends(get_current_user),
+    current_user = Depends(auth_get_current_user),
 ):
-    """Get current agent (placeholder for agent-based auth)."""
-    # In production, would map user to agent
-    return None
+    """Get current agent (maps user to agent)."""
+    from app.core.auth import get_current_agent as auth_get_current_agent
+    return await auth_get_current_agent(current_user=current_user, db=db)

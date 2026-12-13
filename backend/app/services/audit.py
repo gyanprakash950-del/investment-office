@@ -4,11 +4,12 @@ import logging
 import uuid
 from datetime import datetime
 from typing import Any
-from sqlalchemy import select, and_
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.audit import AuditLog, AuditEventType, AuditSeverity
 from app.models.agent import Agent
+from app.models.audit import AuditEventType, AuditLog, AuditSeverity
 
 logger = logging.getLogger(__name__)
 

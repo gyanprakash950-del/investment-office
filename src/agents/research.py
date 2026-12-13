@@ -5,8 +5,8 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agents.base import BaseAgent, AgentConfig, Vote, VoteType
-from src.models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
+from agents.base import BaseAgent, AgentConfig, Vote, VoteType
+from models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
 
 
 class ResearchAnalystBase(BaseAgent, ABC):

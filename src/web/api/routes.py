@@ -9,8 +9,8 @@ from pydantic import BaseModel
 from sqlalchemy import select, func, desc, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config.settings import get_settings
-from src.data.repository import (
+from config.settings import get_settings
+from data.repository import (
     PortfolioRepository,
     PositionRepository,
     OrderRepository,
@@ -19,30 +19,31 @@ from src.data.repository import (
     SymbolRepository,
     AgentRepository,
 )
-from src.models.portfolio import PortfolioSnapshot
-from src.models.position import Position, PositionStatus
-from src.models.order import Order, OrderStatus
-from src.models.trade import Trade
-from src.models.quote import Quote, QuoteType
-from src.models.symbol import Symbol
-from src.models.agent import AgentDecision, AgentMessage, Agent
-from src.models.research import ResearchReport
-from src.models.news import NewsItem
-from src.models.macro import MacroIndicator
+from models.portfolio import PortfolioSnapshot
+from models.position import Position, PositionStatus
+from models.order import Order, OrderStatus
+from models.trade import Trade
+from models.quote import Quote, QuoteType
+from models.symbol import Symbol
+from models.agent import AgentDecision, AgentMessage, Agent
+from models.research import ResearchReport
+from models.news import NewsItem
+from models.macro import MacroIndicator
 
 
 router = APIRouter()
 
 
-# Dependency for database session (placeholder - would use actual DI)
+# Dependency for database session
 async def get_db() -> AsyncSession:
     """Get database session."""
-    # This would be replaced with actual session dependency
-    from sqlalchemy.ext.asyncio import create_async_session
-    from src.config.settings import get_settings
-    settings = get_settings()
-    engine = create_async_session(settings.database.url)
-    async with engine() as session:
+    from data.database import db_manager
+
+    # Ensure database manager is initialized
+    if db_manager.engine is None:
+        db_manager.initialize()
+
+    async with db_manager.session_factory() as session:
         yield session
 
 
@@ -332,7 +333,7 @@ async def get_agent_decisions(
     if decision_type:
         query = query.where(AgentDecision.decision_type == decision_type)
     if status:
-        from src.models.agent import DecisionStatus
+        from models.agent import DecisionStatus
         query = query.where(AgentDecision.status == DecisionStatus(status))
 
     query = query.limit(limit)
@@ -407,7 +408,7 @@ async def get_research_reports(
     if published_only:
         query = query.where(ResearchReport.is_published == True)
     if rating:
-        from src.models.research import Rating
+        from models.research import Rating
         query = query.where(ResearchReport.rating == Rating(rating))
 
     query = query.limit(limit)
@@ -479,7 +480,7 @@ async def get_market_news(
     db: AsyncSession = Depends(get_db),
 ):
     """Get financial news."""
-    from src.models.news import NewsCategory, NewsSentiment
+    from models.news import NewsCategory, NewsSentiment
 
     query = select(NewsItem).where(
         NewsItem.published_at >= datetime.utcnow() - timedelta(hours=hours)
@@ -516,7 +517,7 @@ async def get_macro_indicators(
     db: AsyncSession = Depends(get_db),
 ):
     """Get macroeconomic indicators."""
-    from src.models.macro import MacroCategory
+    from models.macro import MacroCategory
 
     query = select(MacroIndicator).where(
         MacroIndicator.country == country

@@ -3,24 +3,25 @@
 import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
+
 from sqlalchemy import (
-    String,
-    Integer,
-    Float,
+    JSON,
     Boolean,
     DateTime,
-    ForeignKey,
     Enum,
+    Float,
+    ForeignKey,
     Index,
+    Integer,
+    String,
     Text,
-    JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.core.database import Base
 
 if TYPE_CHECKING:
-    from app.models.portfolio import Portfolio
-    from app.models.governance import Vote, Deliberation, PerformanceReview
+    from app.models.governance import Deliberation, PerformanceReview, Vote
     from app.models.trading import Order
 
 

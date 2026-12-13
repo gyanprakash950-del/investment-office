@@ -2,14 +2,16 @@
 
 from datetime import datetime
 from typing import Any
-from pydantic import BaseModel, Field, ConfigDict
+
+from pydantic import BaseModel, ConfigDict, Field
+
 from app.models.trading import (
-    OrderStatus,
-    OrderSide,
-    OrderType,
-    OrderTimeInForce,
-    TradeStatus,
     AlgorithmType,
+    OrderSide,
+    OrderStatus,
+    OrderTimeInForce,
+    OrderType,
+    TradeStatus,
 )
 
 

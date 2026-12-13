@@ -7,15 +7,15 @@ import signal
 import sys
 from contextlib import asynccontextmanager
 
-from src.config.settings import get_settings
-from src.scheduler.manager import scheduler_manager, setup_default_tasks
-from src.data.providers import (
+from config.settings import get_settings
+from scheduler.manager import scheduler_manager, setup_default_tasks
+from data.providers import (
     YahooFinanceProvider as YahooProvider,
     NSEProvider,
     AlphaVantageProvider,
     NewsAPIProvider as NewsProvider,
 )
-from src.data.repository import (
+from data.repository import (
     SymbolRepository,
     QuoteRepository,
     PortfolioRepository,
@@ -24,11 +24,11 @@ from src.data.repository import (
     TradeRepository,
     AgentRepository,
 )
-from src.trading.engine import PaperTradingEngine
-from src.trading.portfolio import Portfolio as PortfolioManager
-from src.agents import create_agent
-from src.web.main import create_app
-from src.bot.main import TelegramBot
+from trading.engine import PaperTradingEngine
+from trading.portfolio import Portfolio as PortfolioManager
+from agents import create_agent
+from web.main import create_app
+from bot.main import TelegramBot
 import uvicorn
 
 logging.basicConfig(
@@ -130,8 +130,8 @@ class InvestmentOffice:
         """Initialize trading engine and portfolio manager."""
         logger.info("Initializing trading engine...")
 
-        from src.data.database import db_manager
-        from src.models.base import Base
+        from data.database import db_manager
+        from models.base import Base
         from decimal import Decimal
 
         # Initialize shared database manager
@@ -160,8 +160,8 @@ class InvestmentOffice:
         """Initialize all agents."""
         logger.info("Initializing agents...")
 
-        from src.data.database import db_manager
-        from src.models.agent import Agent as AgentModel
+        from data.database import db_manager
+        from models.agent import Agent as AgentModel
         from sqlalchemy import select
 
         # Use shared database manager
@@ -173,7 +173,7 @@ class InvestmentOffice:
             agent_models = result.scalars().all()
 
         # Create agent instances using registry
-        from src.agents import create_agent
+        from agents import create_agent
 
         for agent_model in agent_models:
             agent_id = agent_model.agent_id
@@ -298,7 +298,7 @@ class InvestmentOffice:
             self.web_server.should_exit = True
 
         # Shutdown database manager
-        from src.data.database import db_manager
+        from data.database import db_manager
         await db_manager.close()
 
         logger.info("Investment Office shutdown complete")

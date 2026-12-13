@@ -8,13 +8,13 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config.settings import get_settings
-from src.models.order import Order, OrderSide, OrderStatus, OrderType, TimeInForce
-from src.models.position import Position, PositionSide, PositionStatus
-from src.models.trade import Trade, TradeSide
-from src.models.portfolio import PortfolioSnapshot
-from src.trading.portfolio import Portfolio
-from src.trading.orders import Order as OrderModel
+from config.settings import get_settings
+from models.order import Order, OrderSide, OrderStatus, OrderType, TimeInForce
+from models.position import Position, PositionSide, PositionStatus
+from models.trade import Trade, TradeSide
+from models.portfolio import PortfolioSnapshot
+from trading.portfolio import Portfolio
+from trading.orders import Order as OrderModel
 
 
 class OrderSideEnum(str, Enum):
@@ -268,7 +268,7 @@ class PaperTradingEngine:
     async def get_positions(self, portfolio_id: Optional[int] = None) -> List[Position]:
         """Get all open positions for a portfolio."""
         pid = portfolio_id or self.portfolio_id
-        from src.models.position import PositionStatus
+        from models.position import PositionStatus
         from sqlalchemy import select
         result = await self.session.execute(
             select(Position).where(
@@ -377,7 +377,7 @@ class PaperTradingEngine:
 
     async def _update_position(self, trade: Trade) -> None:
         """Update or create position from trade."""
-        from src.models.position import PositionSide, PositionStatus
+        from models.position import PositionSide, PositionStatus
         from sqlalchemy import select
 
         # Find existing open position
@@ -430,7 +430,7 @@ class PaperTradingEngine:
 
     async def _get_market_price(self, symbol_id: int) -> Optional[Dict[str, Decimal]]:
         """Get current market price for symbol."""
-        from src.models.quote import Quote, QuoteType
+        from models.quote import Quote, QuoteType
         from sqlalchemy import select
 
         result = await self.session.execute(
@@ -459,7 +459,7 @@ class PaperTradingEngine:
         self, symbol_id: int, portfolio_id: int
     ) -> Optional[Position]:
         """Get open position for symbol."""
-        from src.models.position import PositionStatus
+        from models.position import PositionStatus
         from sqlalchemy import select
 
         result = await self.session.execute(
@@ -482,7 +482,7 @@ class PaperTradingEngine:
         portfolio_id: int,
     ) -> Dict[str, Any]:
         """Pre-trade risk checks."""
-        from src.config.settings import get_settings
+        from config.settings import get_settings
         settings = get_settings()
 
         # Get current portfolio value
@@ -515,7 +515,7 @@ class PaperTradingEngine:
 
     async def update_positions_pnl(self) -> None:
         """Update P&L for all open positions."""
-        from src.models.position import Position, PositionStatus
+        from models.position import Position, PositionStatus
         from sqlalchemy import select
 
         result = await self.session.execute(
@@ -543,7 +543,7 @@ class PaperTradingEngine:
 
     async def check_risk_limits(self) -> Dict[str, Any]:
         """Check portfolio risk limits."""
-        from src.config.settings import get_settings
+        from config.settings import get_settings
         settings = get_settings()
 
         portfolio_value = await self.get_portfolio_value()
@@ -565,7 +565,7 @@ class PaperTradingEngine:
     async def create_portfolio_snapshot(self) -> PortfolioSnapshot:
         """Create daily portfolio snapshot."""
         from datetime import date
-        from src.models.position import PositionStatus
+        from models.position import PositionStatus
         from sqlalchemy import select, func
 
         portfolio_value = await self.get_portfolio_value()

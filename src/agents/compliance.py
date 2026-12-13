@@ -4,8 +4,13 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.agents.base import BaseAgent, AgentConfig, Vote, VoteType
-from src.models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
+from agents.base import BaseAgent, AgentConfig, Vote, VoteType
+from models.agent import AgentDecision, AgentRole, HierarchyLevel, DecisionStatus
+
+# Backend AgentRole enum values (must match backend/app/models/agent.py):
+# CEO, CIO, CRO, CCO, PM_EQUITY, PM_FIXED_INCOME, PM_QUANT,
+# ANALYST_FUNDAMENTAL, ANALYST_TECHNICAL, ANALYST_MACRO,
+# TRADER_EXECUTION, RISK_ANALYST, COMPLIANCE_OFFICER
 
 
 class ComplianceOfficerAgent(BaseAgent):

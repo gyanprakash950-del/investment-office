@@ -2,56 +2,57 @@
 
 from app.schemas.agent import (
     AgentCreate,
-    AgentUpdate,
-    AgentResponse,
-    AgentOfficeCreate,
-    AgentOfficeResponse,
     AgentDeskCreate,
     AgentDeskResponse,
+    AgentOfficeCreate,
+    AgentOfficeResponse,
     AgentPerformanceReview,
+    AgentResponse,
+    AgentUpdate,
+)
+from app.schemas.audit import AuditLogResponse
+from app.schemas.common import (
+    ErrorResponse,
+    HealthCheckResponse,
+    PaginatedResponse,
+    SuccessResponse,
+)
+from app.schemas.config import SystemConfigCreate, SystemConfigResponse, SystemConfigUpdate
+from app.schemas.governance import (
+    DeliberationCreate,
+    DeliberationResponse,
+    DeliberationUpdate,
+    PerformanceReviewResponse,
+    VoteCreate,
+    VoteResponse,
+)
+from app.schemas.market import (
+    MacroEventResponse,
+    MarketDataResponse,
+    NewsResponse,
+    QuoteResponse,
+    SignalCreate,
+    SignalResponse,
+    SignalUpdate,
 )
 from app.schemas.portfolio import (
     PortfolioCreate,
-    PortfolioUpdate,
     PortfolioResponse,
+    PortfolioUpdate,
     PositionCreate,
-    PositionUpdate,
     PositionResponse,
+    PositionUpdate,
 )
+from app.schemas.strategy import StrategyCreate, StrategyResponse, StrategyUpdate
 from app.schemas.trading import (
-    OrderCreate,
-    OrderUpdate,
-    OrderResponse,
-    TradeResponse,
-    OrderAlgorithmCreate,
-    OrderAlgorithmResponse,
     CostBreakdown,
     CostBreakdownResponse,
-)
-from app.schemas.market import (
-    MarketDataResponse,
-    SignalCreate,
-    SignalUpdate,
-    SignalResponse,
-    NewsResponse,
-    MacroEventResponse,
-)
-from app.schemas.governance import (
-    VoteCreate,
-    VoteResponse,
-    DeliberationCreate,
-    DeliberationUpdate,
-    DeliberationResponse,
-    PerformanceReviewResponse,
-)
-from app.schemas.audit import AuditLogResponse
-from app.schemas.config import SystemConfigCreate, SystemConfigUpdate, SystemConfigResponse
-from app.schemas.strategy import StrategyCreate, StrategyUpdate, StrategyResponse
-from app.schemas.common import (
-    PaginatedResponse,
-    ErrorResponse,
-    SuccessResponse,
-    HealthCheckResponse,
+    OrderAlgorithmCreate,
+    OrderAlgorithmResponse,
+    OrderCreate,
+    OrderResponse,
+    OrderUpdate,
+    TradeResponse,
 )
 
 __all__ = [
@@ -82,6 +83,7 @@ __all__ = [
     "CostBreakdownResponse",
     # Market
     "MarketDataResponse",
+    "QuoteResponse",
     "SignalCreate",
     "SignalUpdate",
     "SignalResponse",

@@ -1,9 +1,8 @@
 """Application configuration using Pydantic Settings v2 with YAML override."""
 
-import os
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
-from functools import lru_cache
 
 import yaml
 from pydantic import Field, field_validator
@@ -14,7 +13,7 @@ class Settings(BaseSettings):
     """Application settings with YAML config file support."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file="../.env",
         env_file_encoding="utf-8",
         case_sensitive=False,
         extra="ignore",
@@ -28,13 +27,20 @@ class Settings(BaseSettings):
     environment: str = "development"
 
     # Database
-    database_url: str = "sqlite+aiosqlite:///./investment_office.db"
+    database_url: str = Field(default="sqlite+aiosqlite:///./investment_office.db", validation_alias="DATABASE_URL")
     database_echo: bool = False
 
     # Security
-    secret_key: str = Field(default="", validation_alias="SECRET_KEY")
+    secret_key: str = Field(validation_alias="SECRET_KEY")
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
+
+    @field_validator("secret_key")
+    @classmethod
+    def validate_secret_key(cls, v: str) -> str:
+        if not v or len(v) < 32:
+            raise ValueError("SECRET_KEY must be at least 32 characters long")
+        return v
 
     # CORS
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"], validation_alias="CORS_ORIGINS")
@@ -91,6 +97,10 @@ class Settings(BaseSettings):
     # Logging
     log_level: str = "INFO"
     log_format: str = "json"
+
+    # API Server
+    api_host: str = "0.0.0.0"
+    api_port: int = 8000
 
     @field_validator("telegram_allowed_users", mode="before")
     @classmethod

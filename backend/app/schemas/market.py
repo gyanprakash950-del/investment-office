@@ -2,8 +2,30 @@
 
 from datetime import datetime
 from typing import Any
-from pydantic import BaseModel, Field, ConfigDict
-from app.models.market import SignalType, SignalSource, NewsCategory, NewsSentiment, MacroEventType
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from app.models.market import MacroEventType, NewsCategory, NewsSentiment, SignalSource, SignalType
+
+
+class QuoteResponse(BaseModel):
+    """Schema for real-time quote response."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    symbol: str
+    price: float
+    bid: float | None
+    ask: float | None
+    bid_size: int | None
+    ask_size: int | None
+    volume: int
+    change: float
+    change_pct: float
+    high: float
+    low: float
+    timestamp: datetime
+    provider: str
 
 
 class MarketDataResponse(BaseModel):

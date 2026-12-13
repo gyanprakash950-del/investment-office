@@ -1,16 +1,16 @@
 """WebSocket server for real-time updates."""
 
 import logging
-from typing import Dict, Set, Any
-from fastapi import WebSocket, WebSocketDisconnect
+from typing import Any
+
+from fastapi import WebSocket
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.database import get_db as get_db_session
 from app.services.agent_manager import AgentManager
+from app.services.governance import GovernanceService
+from app.services.market_data import MarketDataService
 from app.services.portfolio import PortfolioService
 from app.services.trading import TradingService
-from app.services.market_data import MarketDataService
-from app.services.governance import GovernanceService
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +20,9 @@ class ConnectionManager:
 
     def __init__(self):
         # channel -> set of connections
-        self.active_connections: Dict[str, Set[WebSocket]] = {}
+        self.active_connections: dict[str, set[WebSocket]] = {}
         # connection -> metadata
-        self.connection_metadata: Dict[WebSocket, Dict[str, Any]] = {}
+        self.connection_metadata: dict[WebSocket, dict[str, Any]] = {}
 
     async def connect(self, websocket: WebSocket, channels: list[str] = None):
         """Accept connection and subscribe to channels."""
@@ -304,8 +304,8 @@ class WSEventHandler:
 
     async def handle_cast_vote(self, websocket: WebSocket, payload: dict):
         """Cast a vote via WebSocket."""
-        from app.schemas.governance import VoteCreate
         from app.models.governance import VoteType
+        from app.schemas.governance import VoteCreate
 
         try:
             vote_data = VoteCreate(

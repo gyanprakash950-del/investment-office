@@ -20,11 +20,12 @@ import {
   Users,
 } from 'lucide-react'
 import './Settings.css'
+import './Settings.css'
 
 export function Settings() {
-  const { theme, toggleTheme, connected, setSidebarOpen } = useStore()
+  const { theme, toggleTheme, wsConnected, setSidebarOpen } = useStore()
   const [activeSection, setActiveSection] = useState<'general' | 'appearance' | 'notifications' | 'trading' | 'agents' | 'data' | 'advanced'>('general')
-  const [settings, setSettings] = useState({
+  const [settings, setSettings] = useState<SettingsState>({
     // General
     autoRefresh: true,
     refreshInterval: 30,
@@ -76,7 +77,7 @@ export function Settings() {
     { id: 'advanced', label: 'Advanced', icon: Terminal, description: 'Debug and developer options' },
   ]
 
-  const handleChange = (key: string, value: any) => {
+  const handleChange = (key: string, value: unknown) => {
     setSettings(prev => ({ ...prev, [key]: value }))
     if (key === 'theme') {
       if (value !== theme) toggleTheme()
@@ -112,7 +113,7 @@ export function Settings() {
               <button
                 key={section.id}
                 className={`nav-item ${activeSection === section.id ? 'active' : ''}`}
-                onClick={() => setActiveSection(section.id as any)}
+                onClick={() => setActiveSection(section.id as 'general' | 'appearance' | 'notifications' | 'trading' | 'agents' | 'data' | 'advanced')}
               >
                 <section.icon size={20} />
                 <div className="nav-info">
@@ -125,8 +126,8 @@ export function Settings() {
           <div className="sidebar-footer">
             <div className="version-info">
               <span>Investment Office v1.0.0</span>
-              <span className={`connection-status ${connected ? 'connected' : 'disconnected'}`}>
-                {connected ? 'Connected' : 'Offline'}
+              <span className={`connection-status ${wsConnected ? 'connected' : 'disconnected'}`}>
+                {wsConnected ? 'Connected' : 'Offline'}
               </span>
             </div>
           </div>
@@ -153,7 +154,54 @@ export function Settings() {
   )
 }
 
-function GeneralSettings({ settings, onChange }: any) {
+interface SettingsState {
+  // General
+  autoRefresh: boolean;
+  refreshInterval: number;
+  confirmActions: boolean;
+  compactMode: boolean;
+  // Appearance
+  theme: 'light' | 'dark' | 'system';
+  density: 'compact' | 'comfortable' | 'spacious';
+  animations: boolean;
+  reducedMotion: boolean;
+  // Notifications
+  desktopNotifications: boolean;
+  soundEnabled: boolean;
+  tradeAlerts: boolean;
+  riskAlerts: boolean;
+  newsAlerts: boolean;
+  agentAlerts: boolean;
+  // Trading
+  defaultOrderType: string;
+  defaultTimeInForce: string;
+  defaultQuantity: number;
+  showCostAnalysis: boolean;
+  confirmOrderSubmit: boolean;
+  maxPositionSize: number;
+  // Agents
+  showAgentThoughts: boolean;
+  showVotingDetails: boolean;
+  autoScrollActivity: boolean;
+  agentRefreshRate: number;
+  // Data
+  dataProvider: string;
+  quoteFrequency: string;
+  chartTimeframe: string;
+  cacheDuration: number;
+  // Advanced
+  debugMode: boolean;
+  logLevel: string;
+  websocketReconnect: boolean;
+  apiTimeout: number;
+}
+
+interface GeneralSettingsProps {
+  settings: SettingsState;
+  onChange: (key: string, value: unknown) => void;
+}
+
+function GeneralSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -217,7 +265,7 @@ function GeneralSettings({ settings, onChange }: any) {
   )
 }
 
-function AppearanceSettings({ settings, onChange }: any) {
+function AppearanceSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -310,7 +358,7 @@ function AppearanceSettings({ settings, onChange }: any) {
             </div>
             <div className="preview-chart">
               <svg viewBox="0 0 200 60" preserveAspectRatio="none">
-                <path d="M0,50 Q25,30 50,40 T100,25 T150,35 T200,20" stroke="var(--color-accent)" stroke-width="2" fill="none" />
+                <path d="M0,50 Q25,30 50,40 T100,25 T150,35 T200,20" stroke="var(--color-accent)" strokeWidth="2" fill="none" />
               </svg>
             </div>
           </div>
@@ -320,7 +368,7 @@ function AppearanceSettings({ settings, onChange }: any) {
   )
 }
 
-function NotificationSettings({ settings, onChange }: any) {
+function NotificationSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -400,7 +448,7 @@ function AlertToggle({ label, hint, value, onChange }: { label: string; hint: st
   )
 }
 
-function TradingSettings({ settings, onChange }: any) {
+function TradingSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -488,7 +536,7 @@ function TradingSettings({ settings, onChange }: any) {
   )
 }
 
-function AgentSettings({ settings, onChange }: any) {
+function AgentSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -575,7 +623,7 @@ function AgentSettings({ settings, onChange }: any) {
   )
 }
 
-function DataSettings({ settings, onChange }: any) {
+function DataSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -683,7 +731,7 @@ function DataSettings({ settings, onChange }: any) {
   )
 }
 
-function AdvancedSettings({ settings, onChange }: any) {
+function AdvancedSettings({ settings, onChange }: GeneralSettingsProps) {
   return (
     <div className="settings-form">
       <fieldset>
@@ -784,41 +832,6 @@ function AdvancedSettings({ settings, onChange }: any) {
       </fieldset>
     </div>
   )
-}
-
-type SettingsState = {
-  autoRefresh: boolean;
-  refreshInterval: number;
-  confirmActions: boolean;
-  compactMode: boolean;
-  theme: 'dark' | 'light' | 'system';
-  density: string;
-  animations: boolean;
-  reducedMotion: boolean;
-  desktopNotifications: boolean;
-  soundEnabled: boolean;
-  tradeAlerts: boolean;
-  riskAlerts: boolean;
-  newsAlerts: boolean;
-  agentAlerts: boolean;
-  defaultOrderType: string;
-  defaultTimeInForce: string;
-  defaultQuantity: number;
-  showCostAnalysis: boolean;
-  confirmOrderSubmit: boolean;
-  maxPositionSize: number;
-  showAgentThoughts: boolean;
-  showVotingDetails: boolean;
-  autoScrollActivity: boolean;
-  agentRefreshRate: number;
-  dataProvider: string;
-  quoteFrequency: string;
-  chartTimeframe: string;
-  cacheDuration: number;
-  debugMode: boolean;
-  logLevel: string;
-  websocketReconnect: boolean;
-  apiTimeout: number;
 }
 
 function getDefaultSettings(): SettingsState {

@@ -3,10 +3,11 @@
 import logging
 from datetime import datetime
 from typing import Any
-from sqlalchemy import select, and_
+
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.config import SystemConfig, ConfigScope, DEFAULT_SYSTEM_CONFIGS
+from app.models.config import DEFAULT_SYSTEM_CONFIGS, ConfigScope, SystemConfig
 from app.schemas.config import SystemConfigCreate, SystemConfigUpdate
 
 logger = logging.getLogger(__name__)
@@ -86,11 +87,11 @@ class ConfigService:
         value = config.value
         if config.value_type == "int":
             return int(value)
-        elif config.value_type == "float":
+        if config.value_type == "float":
             return float(value)
-        elif config.value_type == "bool":
+        if config.value_type == "bool":
             return bool(value)
-        elif config.value_type == "string":
+        if config.value_type == "string":
             return str(value)
         return value
 

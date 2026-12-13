@@ -6,8 +6,8 @@ from typing import Optional
 from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
 from telegram.ext import ContextTypes
 
-from src.config.settings import get_settings
-from src.data.repository import (
+from config.settings import get_settings
+from data.repository import (
     PortfolioRepository,
     PositionRepository,
     OrderRepository,
@@ -16,23 +16,23 @@ from src.data.repository import (
     SymbolRepository,
     AgentRepository,
 )
-from src.models.portfolio import PortfolioSnapshot
-from src.models.position import Position, PositionStatus
-from src.models.order import Order, OrderStatus
-from src.models.trade import Trade
-from src.models.quote import Quote, QuoteType
-from src.models.symbol import Symbol
-from src.models.agent import AgentDecision, AgentMessage, Agent
-from src.models.research import ResearchReport
-from src.models.news import NewsItem
-from src.models.macro import MacroIndicator
+from models.portfolio import PortfolioSnapshot
+from models.position import Position, PositionStatus
+from models.order import Order, OrderStatus
+from models.trade import Trade
+from models.quote import Quote, QuoteType
+from models.symbol import Symbol
+from models.agent import AgentDecision, AgentMessage, Agent
+from models.research import ResearchReport
+from models.news import NewsItem
+from models.macro import MacroIndicator
 from sqlalchemy import select, desc
 
 
 async def get_db():
     """Get database session."""
     from sqlalchemy.ext.asyncio import create_async_session
-    from src.config.settings import get_settings
+    from config.settings import get_settings
     settings = get_settings()
     engine = create_async_session(settings.database.url)
     async with engine() as session:

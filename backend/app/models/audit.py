@@ -3,25 +3,23 @@
 import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
+
 from sqlalchemy import (
-    String,
-    Integer,
-    Float,
+    JSON,
     Boolean,
     DateTime,
-    ForeignKey,
     Enum,
     Index,
+    Integer,
+    String,
     Text,
-    JSON,
-    CheckConstraint,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
+
 from app.core.database import Base
 
 if TYPE_CHECKING:
-    from app.models.agent import Agent
-    from app.models.portfolio import Portfolio
+    pass
 
 
 class AuditEventType(str, enum.Enum):

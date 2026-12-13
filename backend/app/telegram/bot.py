@@ -1,21 +1,22 @@
 """Telegram bot for investment office."""
 
 import logging
-from typing import Dict, Any, Optional
-from telegram import Update, InlineKeyboardButton, InlineKeyboardMarkup
+
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import (
-    Application, CommandHandler, CallbackQueryHandler,
-    MessageHandler, ContextTypes, filters
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    ContextTypes,
 )
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db as get_db_session
 from app.services.agent_manager import AgentManager
+from app.services.governance import GovernanceService
+from app.services.market_data import MarketDataService
 from app.services.portfolio import PortfolioService
 from app.services.trading import TradingService
-from app.services.market_data import MarketDataService
-from app.services.governance import GovernanceService
 
 logger = logging.getLogger(__name__)
 
@@ -24,12 +25,16 @@ class InvestmentOfficeBot:
     """Telegram bot for investment office operations."""
 
     def __init__(self):
-        self.application: Optional[Application] = None
+        self.application: Application | None = None
         self.authorized_users = settings.telegram_allowed_users or []
 
     def is_authorized(self, user_id: int) -> bool:
         """Check if user is authorized."""
-        return not self.authorized_users or user_id in self.authorized_users
+        # Deny by default if no authorized users configured (security hardening)
+        if not self.authorized_users:
+            logger.warning(f"Telegram access denied for user {user_id}: no authorized users configured")
+            return False
+        return user_id in self.authorized_users
 
     async def start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Start command."""
@@ -233,8 +238,8 @@ class InvestmentOfficeBot:
 
             agent = agents[0]
 
-            from app.schemas.governance import VoteCreate
             from app.models.governance import VoteType
+            from app.schemas.governance import VoteCreate
 
             try:
                 vote = await governance_service.cast_vote(VoteCreate(
@@ -491,11 +496,13 @@ class InvestmentOfficeBot:
         self.setup_handlers()
         await self.application.initialize()
         await self.application.start()
+        await self.application.updater.start_polling()
         logger.info("Telegram bot started")
 
     async def shutdown(self):
         """Shutdown the bot."""
         if self.application:
+            await self.application.updater.stop()
             await self.application.stop()
             await self.application.shutdown()
             logger.info("Telegram bot stopped")

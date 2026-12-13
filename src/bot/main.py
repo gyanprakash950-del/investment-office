@@ -14,8 +14,8 @@ from telegram.ext import (
     filters,
 )
 
-from src.config.settings import get_settings
-from src.bot.handlers import (
+from config.settings import get_settings
+from bot.handlers import (
     start as help_start,
     help as help_help,
     portfolio as portfolio_handler,

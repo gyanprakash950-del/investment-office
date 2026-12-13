@@ -1,404 +1,303 @@
-import { useMemo } from 'react'
-import { useStore } from '../store'
+import { useEffect } from 'react';
 import {
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Briefcase,
-  Activity,
-  AlertTriangle,
   Users,
-  FileText,
-  BarChart2,
-  Loader2,
-} from 'lucide-react'
-import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts'
-import './Dashboard.css'
+  TrendingUp,
+  DollarSign,
+  Activity,
+  Brain,
+  Shield,
+  Zap,
+  ArrowUpRight,
+  ArrowDownLeft,
+  Target,
+  BarChart3,
+} from 'lucide-react';
+import { useStore, Agent } from '../store';
 
-export function Dashboard() {
-  const { portfolio, positions, agents, orders, marketData } = useStore()
+interface StatCardProps {
+  title: string;
+  value: string | number;
+  change?: string;
+  changeType?: 'positive' | 'negative' | 'neutral';
+  icon: React.ReactNode;
+  bgColor: string;
+}
 
-  const stats = useMemo(() => {
-    if (!portfolio) return null
-    return [
-      {
-        label: 'Portfolio Value',
-        value: `₹${formatNumber(portfolio.total_value)}`,
-        change: portfolio.daily_pnl_pct,
-        changeValue: portfolio.daily_pnl,
-        icon: DollarSign,
-        positive: portfolio.daily_pnl >= 0,
-      },
-      {
-        label: 'Cash Balance',
-        value: `₹${formatNumber(portfolio.cash_balance)}`,
-        change: null,
-        icon: Briefcase,
-        positive: true,
-      },
-      {
-        label: 'Invested Value',
-        value: `₹${formatNumber(portfolio.invested_value)}`,
-        change: null,
-        icon: Activity,
-        positive: true,
-      },
-      {
-        label: 'Total P&L',
-        value: `₹${formatNumber(portfolio.total_pnl)}`,
-        change: portfolio.total_pnl_pct,
-        icon: TrendingUp,
-        positive: portfolio.total_pnl >= 0,
-      },
-    ]
-  }, [portfolio])
-
-  const topPositions = useMemo(() => {
-    if (!positions.length) return []
-    return [...positions]
-      .sort((a, b) => Math.abs(b.unrealized_pnl) - Math.abs(a.unrealized_pnl))
-      .slice(0, 5)
-  }, [positions])
-
-  const activeAgents = useMemo(() => {
-    return agents.filter(a => a.status === 'active' || a.status === 'thinking' || a.status === 'voting').length
-  }, [agents])
-
-  const pendingOrders = useMemo(() => {
-    return orders.filter(o => o.status === 'pending' || o.status === 'open').length
-  }, [orders])
-
-  if (!portfolio) {
-    return (
-      <div className="dashboard-loading">
-        <Loader2 className="spin" size={40} />
-        <p>Loading portfolio data...</p>
-      </div>
-    )
-  }
-
-  const portfolioHistory = generatePortfolioHistory()
-
-  // stats is guaranteed non-null here since portfolio exists
-  const statCards = stats as Array<{ label: string; value: string; change: number | null; changeValue: number; icon: React.ComponentType<{ size?: number }>; positive: boolean }>
-
+function StatCard({ title, value, change, changeType, icon, bgColor }: StatCardProps) {
   return (
-    <div className="dashboard-page">
-      <div className="stats-grid">
-        {statCards.map((stat, i) => (
-          <StatCard key={i} {...stat} />
-        ))}
-      </div>
-
-      <div className="dashboard-grid">
-        <div className="chart-panel">
-          <div className="panel-header">
-            <h2>Portfolio Performance</h2>
-            <div className="chart-controls">
-              <button className="control-btn active">1D</button>
-              <button className="control-btn">1W</button>
-              <button className="control-btn">1M</button>
-              <button className="control-btn">3M</button>
-              <button className="control-btn">1Y</button>
-            </div>
-          </div>
-          <div className="chart-container">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={portfolioHistory} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorPortfolio" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="var(--color-success)" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="var(--color-success)" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
-                <XAxis
-                  dataKey="time"
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
-                  axisLine={{ stroke: 'var(--color-border)' }}
-                  tickLine={false}
-                />
-                <YAxis
-                  tick={{ fill: 'var(--color-text-muted)', fontSize: 11 }}
-                  axisLine={false}
-                  tickLine={false}
-                  tickFormatter={(value) => `₹${formatCompact(value)}`}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: 'var(--color-bg-card)',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 'var(--radius-md)',
-                  }}
-                  formatter={(value: number) => [`₹${formatNumber(value)}`, 'Portfolio']}
-                />
-                <Area
-                  type="monotone"
-                  dataKey="value"
-                  stroke="var(--color-success)"
-                  strokeWidth={2}
-                  fillOpacity={1}
-                  fill="url(#colorPortfolio)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+    <div className="p-6 rounded-xl bg-gray-900/50 border border-gray-800 hover:border-gray-700 transition-colors">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm font-medium text-gray-400">{title}</p>
+          <p className="mt-2 text-3xl font-bold text-white">{value}</p>
+          {change && (
+            <p className={`
+              mt-1 text-sm flex items-center gap-1
+              ${changeType === 'positive' ? 'text-green-400' : changeType === 'negative' ? 'text-red-400' : 'text-gray-400'}
+            `}>
+              {changeType === 'positive' && <ArrowUpRight className="w-4 h-4" />}
+              {changeType === 'negative' && <ArrowDownLeft className="w-4 h-4" />}
+              {change}
+            </p>
+          )}
         </div>
-
-        <div className="side-panels">
-          <div className="panel-card">
-            <div className="panel-header">
-              <h3>Top Positions</h3>
-              <span className="badge">{positions.length} holdings</span>
-            </div>
-            <div className="positions-list">
-              {topPositions.length === 0 ? (
-                <div className="empty-state">No positions</div>
-              ) : (
-                topPositions.map((pos) => (
-                  <PositionRow key={pos.id} position={pos} />
-                ))
-              )}
-            </div>
-          </div>
-
-          <div className="panel-card">
-            <div className="panel-header">
-              <h3>Market Overview</h3>
-              <span className="badge">{Object.keys(marketData).length} symbols</span>
-            </div>
-            <div className="market-list">
-              {Object.values(marketData).slice(0, 8).map((mkt) => (
-                <MarketRow key={mkt.symbol} data={mkt} />
-              ))}
-            </div>
-          </div>
-
-          <div className="panel-card">
-            <div className="panel-header">
-              <h3>Agent Status</h3>
-              <span className="badge">{activeAgents} active / {agents.length} total</span>
-            </div>
-            <div className="agents-summary">
-              {getAgentGroups().map((group) => (
-                <AgentGroupRow key={group.name} group={group} agents={agents} />
-              ))}
-            </div>
-          </div>
-
-          <div className="panel-card">
-            <div className="panel-header">
-              <h3>Recent Activity</h3>
-              <span className="badge">{pendingOrders} pending</span>
-            </div>
-            <div className="activity-feed">
-              {getRecentActivity(orders, agents).map((act, i) => (
-                <ActivityItem key={i} {...act} />
-              ))}
-            </div>
-          </div>
+        <div className={`p-3 rounded-xl ${bgColor}`}>
+          {icon}
         </div>
       </div>
     </div>
-  )
+  );
 }
 
-function StatCard({ label, value, change, changeValue, icon: Icon, positive }: any) {
+function AgentStatusCard({ agent }: { agent: Agent }) {
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'working':
+      case 'active':
+        return 'bg-green-500';
+      case 'idle':
+        return 'bg-blue-500';
+      case 'warning':
+      case 'probation':
+        return 'bg-yellow-500';
+      case 'offline':
+      case 'error':
+        return 'bg-red-500';
+      default:
+        return 'bg-gray-500';
+    }
+  };
+
+  const getRoleIcon = (role: string) => {
+    switch (role) {
+      case 'ceo': return <Target className="w-4 h-4" />;
+      case 'cio': return <Brain className="w-4 h-4" />;
+      case 'cro': return <Shield className="w-4 h-4" />;
+      case 'cco': return <Shield className="w-4 h-4" />;
+      case 'pm_equity':
+      case 'pm_fixed_income':
+      case 'pm_quant':
+        return <TrendingUp className="w-4 h-4" />;
+      case 'analyst_fundamental':
+      case 'analyst_technical':
+      case 'analyst_macro':
+        return <Brain className="w-4 h-4" />;
+      case 'trader_execution':
+        return <Zap className="w-4 h-4" />;
+      case 'risk_analyst':
+        return <Shield className="w-4 h-4" />;
+      case 'compliance_officer':
+        return <Shield className="w-4 h-4" />;
+      default:
+        return <Users className="w-4 h-4" />;
+    }
+  };
+
+  const getRoleColor = (role: string) => {
+    const colors: Record<string, string> = {
+      ceo: 'bg-red-500/20 text-red-400 border-red-500/30',
+      cio: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+      cro: 'bg-red-500/20 text-red-400 border-red-500/30',
+      cco: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      pm_equity: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      pm_fixed_income: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      pm_quant: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+      analyst_fundamental: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+      analyst_technical: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+      analyst_macro: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
+      trader_execution: 'bg-orange-500/20 text-orange-400 border-orange-500/30',
+      risk_analyst: 'bg-red-500/20 text-red-400 border-red-500/30',
+      compliance_officer: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
+    };
+    return colors[role] || 'bg-gray-500/20 text-gray-400 border-gray-500/30';
+  };
+
   return (
-    <div className="stat-card">
-      <div className="stat-header">
-        <div className="stat-icon" style={{ color: positive ? 'var(--color-success)' : 'var(--color-danger)' }}>
-          <Icon size={24} />
-        </div>
-        {change !== null && (
-          <div className={`stat-change ${positive ? 'positive' : 'negative'}`}>
-            {positive ? <TrendingUp size={14} /> : <TrendingDown size={14} />}
-            {change >= 0 ? '+' : ''}{change.toFixed(2)}%
+    <div className="p-4 rounded-lg bg-gray-900/50 border border-gray-800">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className={`p-2 rounded-lg ${getRoleColor(agent.role)}`}>
+            {getRoleIcon(agent.role)}
           </div>
-        )}
+          <div>
+            <p className="font-medium text-white">{agent.name}</p>
+            <p className="text-xs text-gray-400 capitalize">{agent.role.replace('_', ' ')}</p>
+          </div>
+        </div>
+        <div className={`w-2 h-2 rounded-full ${getStatusColor(agent.status)}`} />
       </div>
-      <div className="stat-value">{value}</div>
-      <div className="stat-label">{label}</div>
-      {changeValue !== undefined && (
-        <div className={`stat-detail ${positive ? 'positive' : 'negative'}`}>
-          {positive ? '+' : ''}₹{formatNumber(Math.abs(changeValue))} today
+      <div className="grid grid-cols-3 gap-4 text-center">
+        <div>
+          <p className="text-2xl font-bold text-white">{agent.performance_score.toFixed(1)}%</p>
+          <p className="text-xs text-gray-400">Performance</p>
+        </div>
+        <div>
+          <p className="text-2xl font-bold text-white">{agent.voting_weight}x</p>
+          <p className="text-xs text-gray-400">Vote Weight</p>
+        </div>
+        <div>
+          <p className="text-2xl font-bold text-white">{agent.office || 'N/A'}</p>
+          <p className="text-xs text-gray-400">Office</p>
+        </div>
+      </div>
+      {agent.current_task && (
+        <div className="mt-3 p-2 rounded bg-gray-800/50">
+          <p className="text-xs text-gray-500">Current Task</p>
+          <p className="text-sm text-gray-300 truncate">{agent.current_task}</p>
         </div>
       )}
     </div>
-  )
+  );
 }
 
-function PositionRow({ position }: { position: any }) {
-  const pnlPositive = position.unrealized_pnl >= 0
-  return (
-    <div className="position-row">
-      <div className="position-info">
-        <span className="position-symbol">{position.symbol}</span>
-        <span className="position-qty">{position.quantity} shares</span>
-      </div>
-      <div className="position-pnl">
-        <span className={`pnl-value ${pnlPositive ? 'positive' : 'negative'}`}>
-          {pnlPositive ? '+' : ''}₹{formatNumber(position.unrealized_pnl)}
-        </span>
-        <span className={`pnl-pct ${pnlPositive ? 'positive' : 'negative'}`}>
-          ({pnlPositive ? '+' : ''}{position.unrealized_pnl_pct.toFixed(2)}%)
-        </span>
-      </div>
-    </div>
-  )
-}
+export function Dashboard() {
+  const { agents, portfolio, marketData, deliberations, initialize, loading } = useStore();
 
-function MarketRow({ data }: { data: any }) {
-  const positive = data.change_pct >= 0
-  return (
-    <div className="market-row">
-      <div className="market-symbol">{data.symbol}</div>
-      <div className="market-price">₹{data.price.toFixed(2)}</div>
-      <div className={`market-change ${positive ? 'positive' : 'negative'}`}>
-        {positive ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-        {positive ? '+' : ''}{data.change_pct.toFixed(2)}%
-      </div>
-    </div>
-  )
-}
+  useEffect(() => {
+    initialize();
+    const interval = setInterval(initialize, 30000);
+    return () => clearInterval(interval);
+  }, [initialize]);
 
-function AgentGroupRow({ group, agents }: { group: any, agents: any[] }) {
-  const groupAgents = agents.filter(a => group.roles.includes(a.role))
-  const activeCount = groupAgents.filter(a => a.status === 'active' || a.status === 'thinking' || a.status === 'voting').length
+  if (loading && agents.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin spinner-lg" style={{ borderTopColor: 'var(--color-accent-primary)' }} />
+      </div>
+    );
+  }
+
+  const activeAgents = agents.filter(a => a.is_active !== false).length;
+  const totalVoteWeight = agents.reduce((sum, a) => sum + a.voting_weight, 0);
+  const avgPerformance = agents.length > 0
+    ? agents.reduce((sum, a) => sum + a.performance_score, 0) / agents.length
+    : 0;
 
   return (
-    <div className="agent-group-row">
-      <div className="group-info">
-        <div className="group-icon" style={{ background: `${group.color}20`, color: group.color }}>
-          <group.icon size={16} />
+    <div className="space-y-6">
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard
+          title="Total Portfolio Value"
+          value={portfolio ? `₹${(portfolio.total_value / 1e7).toFixed(2)} Cr` : '₹0'}
+          change={portfolio ? `${portfolio.daily_pnl_pct >= 0 ? '+' : ''}${portfolio.daily_pnl_pct.toFixed(2)}%` : undefined}
+          changeType={portfolio && portfolio.daily_pnl_pct >= 0 ? 'positive' : portfolio ? 'negative' : 'neutral'}
+          icon={<DollarSign className="w-6 h-6" />}
+          bgColor="bg-green-500/10"
+        />
+        <StatCard
+          title="Active Agents"
+          value={activeAgents}
+          change={`of ${agents.length} total`}
+          changeType="neutral"
+          icon={<Users className="w-6 h-6" />}
+          bgColor="bg-blue-500/10"
+        />
+        <StatCard
+          title="Avg Performance"
+          value={`${avgPerformance.toFixed(1)}%`}
+          change={avgPerformance >= 50 ? 'Above threshold' : 'Below threshold'}
+          changeType={avgPerformance >= 50 ? 'positive' : 'negative'}
+          icon={<Activity className="w-6 h-6" />}
+          bgColor="bg-purple-500/10"
+        />
+        <StatCard
+          title="Total Vote Weight"
+          value={totalVoteWeight.toFixed(1)}
+          change={`${agents.filter(a => a.veto_power).length} veto powers`}
+          changeType="neutral"
+          icon={<Target className="w-6 h-6" />}
+          bgColor="bg-orange-500/10"
+        />
+      </div>
+
+      {/* Agent Grid & Market Data */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Agents */}
+        <div className="lg:col-span-2 space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-white">Agent Status</h2>
+            <span className="text-sm text-gray-400">{activeAgents} / {agents.length} active</span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {agents.map(agent => (
+              <AgentStatusCard key={agent.id} agent={agent} />
+            ))}
+          </div>
         </div>
-        <div>
-          <span className="group-name">{group.name}</span>
-          <span className="group-count">{activeCount}/{groupAgents.length} active</span>
+
+        {/* Market Data */}
+        <div className="space-y-6">
+          <div>
+            <h2 className="text-lg font-semibold text-white">Market Overview</h2>
+          </div>
+          <div className="space-y-3">
+            {Object.entries(marketData).slice(0, 10).map(([symbol, data]) => (
+              <div
+                key={symbol}
+                className="p-4 rounded-lg bg-gray-900/50 border border-gray-800 hover:border-gray-700 transition-colors"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-medium text-white">{symbol}</span>
+                  <span className={`text-sm font-mono ${
+                    data.change_pct >= 0 ? 'text-green-400' : 'text-red-400'
+                  }`}>
+                    {data.change_pct >= 0 ? '+' : ''}{data.change_pct.toFixed(2)}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-white font-mono">₹{data.price.toFixed(2)}</span>
+                  <span className="text-gray-400">Vol: {(data.volume / 1e5).toFixed(1)}L</span>
+                </div>
+              </div>
+            ))}
+            {Object.keys(marketData).length === 0 && (
+              <div className="p-8 text-center text-gray-500">
+                <BarChart3 className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                <p>No market data available</p>
+                <p className="text-sm mt-1">Connect data providers in Settings</p>
+              </div>
+            )}
+          </div>
+
+          {/* Recent Deliberations */}
+          <div>
+            <h2 className="text-lg font-semibold text-white">Recent Deliberations</h2>
+          </div>
+          <div className="space-y-3">
+            {deliberations.slice(0, 5).map(d => (
+              <div
+                key={d.id}
+                className="p-4 rounded-lg bg-gray-900/50 border border-gray-800"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <p className="font-medium text-white">{d.topic}</p>
+                    <p className="text-sm text-gray-400 mt-1">
+                      Initiated by {d.initiator} • {d.participants.length} participants
+                    </p>
+                  </div>
+                  <span className={`
+                    px-2 py-1 rounded text-xs font-medium
+                    ${d.status === 'approved' ? 'bg-green-500/20 text-green-400' :
+                      d.status === 'rejected' ? 'bg-red-500/20 text-red-400' :
+                      d.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' :
+                      'bg-gray-500/20 text-gray-400'}
+                  `}>
+                    {d.status}
+                  </span>
+                </div>
+              </div>
+            ))}
+            {deliberations.length === 0 && (
+              <div className="p-8 text-center text-gray-500">
+                <Brain className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                <p>No deliberations yet</p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-      <div className="group-status">
-        {groupAgents.slice(0, 3).map((agent) => (
-          <span
-            key={agent.agent_id}
-            className={`status-dot ${agent.status}`}
-            title={`${agent.name}: ${agent.status}`}
-          />
-        ))}
-        {groupAgents.length > 3 && (
-          <span className="status-dot more" title={`${groupAgents.length - 3} more`}>+{groupAgents.length - 3}</span>
-        )}
-      </div>
     </div>
-  )
-}
-
-function ActivityItem({ type, title, message, time }: { type: string; title: string; message: string; time: string }) {
-  const getIcon = (t: string) => {
-    switch (t) {
-      case 'trade': return <TrendingUp size={14} />
-      case 'alert': return <AlertTriangle size={14} />
-      case 'agent': return <Users size={14} />
-      case 'system': return <Activity size={14} />
-      default: return <Activity size={14} />
-    }
-  }
-  const getColor = (t: string) => {
-    switch (t) {
-      case 'trade': return 'var(--color-success)'
-      case 'alert': return 'var(--color-danger)'
-      case 'agent': return 'var(--color-accent)'
-      case 'system': return 'var(--color-info)'
-      default: return 'var(--color-info)'
-    }
-  }
-  const color = getColor(type)
-
-  return (
-    <div className="activity-item">
-      <div className="activity-icon" style={{ background: `${color}20`, color }}>
-        {getIcon(type)}
-      </div>
-      <div className="activity-content">
-        <div className="activity-title">{title}</div>
-        <div className="activity-message">{message}</div>
-      </div>
-      <div className="activity-time">{time}</div>
-    </div>
-  )
-}
-
-function getAgentGroups() {
-  return [
-    { name: 'Executive', icon: Users, color: 'var(--color-accent)', roles: ['CEO', 'CFO'] },
-    { name: 'Risk & Compliance', icon: AlertTriangle, color: 'var(--color-danger)', roles: ['Risk Officer', 'Compliance Officer'] },
-    { name: 'Research', icon: FileText, color: 'var(--color-success)', roles: ['Head of Research', 'Fundamental Analyst', 'Technical Analyst', 'Macro Analyst'] },
-    { name: 'Trading', icon: BarChart2, color: 'var(--color-warning)', roles: ['Head of Trading', 'Execution Trader', 'Portfolio Manager'] },
-  ]
-}
-
-function getRecentActivity(orders: Array<{ side: string; symbol: string; order_type: string; quantity: number; limit_price: number | null; submitted_at: string }>, agents: Array<{ name: string; status: string; current_task: string | null; role: string; last_activity: string }>) {
-  const activities: Array<{ type: string; title: string; message: string; time: string }> = []
-
-  orders.slice(-3).forEach(order => {
-    activities.push({
-      type: 'trade',
-      title: `${order.side.toUpperCase()} ${order.symbol}`,
-      message: `${order.order_type.toUpperCase()} ${order.quantity} @ ₹${order.limit_price || 'Market'}`,
-      time: formatTime(order.submitted_at),
-    })
-  })
-
-  agents.filter(a => a.status !== 'idle' && a.status !== 'offline').slice(0, 2).forEach(agent => {
-    activities.push({
-      type: 'agent',
-      title: agent.name,
-      message: agent.current_task || `${agent.status} - ${agent.role}`,
-      time: formatTime(agent.last_activity),
-    })
-  })
-
-  return activities.sort((a, b) => new Date(b.time).getTime() - new Date(a.time).getTime()).slice(0, 5)
-}
-
-function formatNumber(num: number): string {
-  if (num >= 1e7) return (num / 1e7).toFixed(2) + ' Cr'
-  if (num >= 1e5) return (num / 1e5).toFixed(2) + ' L'
-  if (num >= 1e3) return (num / 1e3).toFixed(2) + ' K'
-  return num.toFixed(2)
-}
-
-function formatCompact(num: number): string {
-  if (num >= 1e7) return (num / 1e7).toFixed(1) + 'Cr'
-  if (num >= 1e5) return (num / 1e5).toFixed(1) + 'L'
-  if (num >= 1e3) return (num / 1e3).toFixed(1) + 'K'
-  return num.toFixed(0)
-}
-
-function formatTime(isoString: string): string {
-  const date = new Date(isoString)
-  const now = new Date()
-  const diff = now.getTime() - date.getTime()
-
-  if (diff < 60000) return 'Just now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
-  return date.toLocaleDateString()
-}
-
-function generatePortfolioHistory() {
-  const now = new Date()
-  const data = []
-  let value = 12500000
-
-  for (let i = 23; i >= 0; i--) {
-    const time = new Date(now.getTime() - i * 3600000)
-    const variation = (Math.random() - 0.48) * 50000
-    value = Math.max(10000000, value + variation)
-    data.push({
-      time: time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      value: Math.round(value),
-    })
-  }
-  return data
+  );
 }

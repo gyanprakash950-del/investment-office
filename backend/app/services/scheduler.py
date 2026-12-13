@@ -12,9 +12,9 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core.config import get_settings
 
 if TYPE_CHECKING:
+    from app.services.agent_manager import AgentManager
     from app.services.market_data import MarketDataService
     from app.services.trading import TradingService
-    from app.services.agent_manager import AgentManager
     from app.telegram.bot import TelegramBot
 
 logger = logging.getLogger(__name__)
@@ -120,10 +120,10 @@ class MarketHoursScheduler:
     def __init__(self):
         self.scheduler = AsyncIOScheduler(timezone=IST)
         self._running = False
-        self._market_data_service: "MarketDataService | None" = None
-        self._trading_service: "TradingService | None" = None
-        self._agent_manager: "AgentManager | None" = None
-        self._telegram_bot: "TelegramBot | None" = None
+        self._market_data_service: MarketDataService | None = None
+        self._trading_service: TradingService | None = None
+        self._agent_manager: AgentManager | None = None
+        self._telegram_bot: TelegramBot | None = None
         self._session_factory = None
 
     def set_dependencies(
@@ -207,8 +207,8 @@ class MarketHoursScheduler:
             await self._telegram_bot.send_alert(
                 "info",
                 "🌅 Pre-market routine completed\n"
-                f"Market opens at 9:15 AM IST\n"
-                f"Agents ready for trading session"
+                "Market opens at 9:15 AM IST\n"
+                "Agents ready for trading session"
             )
 
         logger.info("Pre-market routine completed")
@@ -221,8 +221,9 @@ class MarketHoursScheduler:
 
             # Fetch quotes for active portfolio positions
             if self._session_factory:
-                from app.models.portfolio import Position
                 from sqlalchemy import select
+
+                from app.models.portfolio import Position
                 async with self._session_factory() as session:
                     stmt = select(Position.symbol).where(Position.quantity > 0).distinct()
                     result = await session.execute(stmt)
@@ -249,8 +250,9 @@ class MarketHoursScheduler:
             if not self._session_factory or not self._agent_manager:
                 return
 
-            from app.models.agent import Agent, AgentStatus
             from sqlalchemy import select
+
+            from app.models.agent import Agent, AgentStatus
 
             async with self._session_factory() as session:
                 stmt = select(Agent).where(Agent.is_active == True)
@@ -271,8 +273,9 @@ class MarketHoursScheduler:
         """Pre-market risk checks."""
         try:
             if self._trading_service and self._session_factory:
-                from app.models.portfolio import Portfolio
                 from sqlalchemy import select
+
+                from app.models.portfolio import Portfolio
                 async with self._session_factory() as session:
                     stmt = select(Portfolio).where(Portfolio.is_active == True)
                     result = await session.execute(stmt)
@@ -306,8 +309,9 @@ class MarketHoursScheduler:
 
         # Set all active agents to MONITORING status
         if self._agent_manager and self._session_factory:
+            from sqlalchemy import update
+
             from app.models.agent import Agent, AgentStatus
-            from sqlalchemy import select, update
             async with self._session_factory() as session:
                 await session.execute(
                     update(Agent)
@@ -359,8 +363,9 @@ class MarketHoursScheduler:
 
         try:
             if self._market_data_service and self._session_factory:
-                from app.models.portfolio import Position
                 from sqlalchemy import select
+
+                from app.models.portfolio import Position
                 async with self._session_factory() as session:
                     stmt = select(Position.symbol).where(Position.quantity > 0).distinct()
                     result = await session.execute(stmt)
@@ -409,8 +414,9 @@ class MarketHoursScheduler:
 
         try:
             if self._agent_manager and self._session_factory:
-                from app.models.agent import Agent, AgentStatus
                 from sqlalchemy import select
+
+                from app.models.agent import Agent, AgentStatus
                 async with self._session_factory() as session:
                     stmt = select(Agent).where(
                         Agent.is_active == True,
@@ -464,8 +470,9 @@ class MarketHoursScheduler:
 
         # Set agents to IDLE
         if self._agent_manager and self._session_factory:
-            from app.models.agent import Agent, AgentStatus
             from sqlalchemy import update
+
+            from app.models.agent import Agent, AgentStatus
             async with self._session_factory() as session:
                 await session.execute(
                     update(Agent)
@@ -509,8 +516,9 @@ class MarketHoursScheduler:
         """Agent end-of-day review and decision recording."""
         try:
             if self._agent_manager and self._session_factory:
-                from app.models.agent import Agent
                 from sqlalchemy import select
+
+                from app.models.agent import Agent
                 async with self._session_factory() as session:
                     stmt = select(Agent).where(Agent.is_active == True)
                     result = await session.execute(stmt)
@@ -567,8 +575,9 @@ class MarketHoursScheduler:
         try:
             await self._market_data_service.fetch_index_quotes()
             if self._session_factory:
-                from app.models.portfolio import Position
                 from sqlalchemy import select
+
+                from app.models.portfolio import Position
                 async with self._session_factory() as session:
                     stmt = select(Position.symbol).where(Position.quantity > 0).distinct()
                     result = await session.execute(stmt)
@@ -591,8 +600,9 @@ class MarketHoursScheduler:
         """Weekly performance review for all agents (Fridays)."""
         try:
             if self._agent_manager and self._session_factory:
-                from app.models.agent import Agent
                 from sqlalchemy import select
+
+                from app.models.agent import Agent
                 async with self._session_factory() as session:
                     stmt = select(Agent).where(Agent.is_active == True)
                     result = await session.execute(stmt)
@@ -661,8 +671,9 @@ class MarketHoursScheduler:
                 from app.services.business_model import BusinessModelService
                 async with self._session_factory() as session:
                     # Get first active portfolio
-                    from app.models.portfolio import Portfolio
                     from sqlalchemy import select
+
+                    from app.models.portfolio import Portfolio
                     stmt = select(Portfolio).where(Portfolio.is_active == True).limit(1)
                     result = await session.execute(stmt)
                     portfolio = result.scalar_one_or_none()
@@ -700,9 +711,10 @@ class MarketHoursScheduler:
         """Monthly business model report (1st of month)."""
         try:
             if self._session_factory and self._telegram_bot:
-                from app.services.business_model import BusinessModelService
-                from app.models.portfolio import Portfolio
                 from sqlalchemy import select
+
+                from app.models.portfolio import Portfolio
+                from app.services.business_model import BusinessModelService
                 async with self._session_factory() as session:
                     stmt = select(Portfolio).where(Portfolio.is_active == True).limit(1)
                     result = await session.execute(stmt)

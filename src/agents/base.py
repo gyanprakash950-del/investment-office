@@ -9,8 +9,8 @@ from uuid import uuid4
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config.settings import get_settings
-from src.models.agent import AgentDecision, AgentMessage, AgentRole, HierarchyLevel, DecisionStatus, MessageType
+from config.settings import get_settings
+from models.agent import AgentDecision, AgentMessage, AgentRole, HierarchyLevel, DecisionStatus, MessageType
 
 
 class VoteType(str, Enum):

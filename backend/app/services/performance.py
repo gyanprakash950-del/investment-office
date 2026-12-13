@@ -2,18 +2,18 @@
 
 import logging
 from datetime import datetime, timedelta
-from typing import TYPE_CHECKING, Optional
-from sqlalchemy import select, func, and_
+from typing import TYPE_CHECKING
+
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models.portfolio import Portfolio, Position
-from app.models.trading import Trade, Order, OrderStatus, OrderSide
 from app.models.agent import Agent
-from app.models.governance import PerformanceReview
+from app.models.portfolio import Portfolio, Position
+from app.models.trading import Trade
 from app.schemas.portfolio import PortfolioPerformance
 
 if TYPE_CHECKING:
-    from app.models.portfolio import Portfolio as PortfolioModel
+    pass
 
 logger = logging.getLogger(__name__)
 
@@ -101,7 +101,7 @@ class PerformanceService:
         # For now, return empty list - would need daily snapshots table
         return []
 
-    def _calculate_sharpe(self, returns: list[float], risk_free_rate: float = 0.06) -> Optional[float]:
+    def _calculate_sharpe(self, returns: list[float], risk_free_rate: float = 0.06) -> float | None:
         """Calculate Sharpe ratio from daily returns."""
         if len(returns) < 2:
             return None
@@ -113,7 +113,7 @@ class PerformanceService:
         # Annualize (assuming 252 trading days)
         return ((mean_return - risk_free_rate / 252) / std_return) * (252 ** 0.5)
 
-    def _calculate_sortino(self, returns: list[float], risk_free_rate: float = 0.06) -> Optional[float]:
+    def _calculate_sortino(self, returns: list[float], risk_free_rate: float = 0.06) -> float | None:
         """Calculate Sortino ratio from daily returns."""
         if len(returns) < 2:
             return None
@@ -268,7 +268,7 @@ class PerformanceService:
         portfolio_id: int,
         benchmark: str = "NIFTY50",
         period_days: int = 252,
-    ) -> Optional[float]:
+    ) -> float | None:
         """Calculate portfolio beta vs benchmark."""
         # Would need benchmark returns and portfolio returns
         portfolio = await self.session.get(Portfolio, portfolio_id)

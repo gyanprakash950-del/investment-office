@@ -3,24 +3,30 @@
 import asyncio
 import logging
 import uuid
-from datetime import datetime
-from decimal import Decimal, ROUND_HALF_UP
-from typing import TYPE_CHECKING
-from enum import Enum
 from dataclasses import dataclass
+from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
+from enum import Enum
+from typing import TYPE_CHECKING
 
-from sqlalchemy import select, and_
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.trading import (
-    Order, Trade, OrderAlgorithm,
-    OrderStatus, OrderSide, OrderType, OrderTimeInForce,
-    TradeStatus, AlgorithmType,
-)
-from app.models.portfolio import Portfolio, Position, PositionSide
 from app.models.agent import Agent
-from app.schemas.trading import OrderCreate, OrderUpdate, OrderAlgorithmCreate
+from app.models.portfolio import PositionSide
+from app.models.trading import (
+    AlgorithmType,
+    Order,
+    OrderAlgorithm,
+    OrderSide,
+    OrderStatus,
+    OrderTimeInForce,
+    OrderType,
+    Trade,
+    TradeStatus,
+)
+from app.schemas.trading import OrderAlgorithmCreate, OrderCreate, OrderUpdate
 from app.services.cost_engine import CostEngine, calculate_total_costs
 from app.services.portfolio import PortfolioService
 
@@ -273,13 +279,12 @@ class TradingService:
             await self.session.commit()
             # Start algorithm execution in background
             asyncio.create_task(self._execute_algorithm(order))
+        # Simple market/limit order - simulate immediate fill for market orders
+        elif order.order_type == OrderType.MARKET:
+            await self._fill_order(order, order.quantity)
         else:
-            # Simple market/limit order - simulate immediate fill for market orders
-            if order.order_type == OrderType.MARKET:
-                await self._fill_order(order, order.quantity)
-            else:
-                order.status = OrderStatus.OPEN
-                order.submitted_at = datetime.utcnow()
+            order.status = OrderStatus.OPEN
+            order.submitted_at = datetime.utcnow()
 
         await self.session.commit()
         await self.session.refresh(order)

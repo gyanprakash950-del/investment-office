@@ -1,13 +1,13 @@
 """SQLAlchemy models for Investment Office."""
 
-from app.models.agent import Agent, AgentOffice, AgentDesk
-from app.models.portfolio import Portfolio, Position
-from app.models.trading import Order, Trade, OrderAlgorithm
-from app.models.market import MarketData, Signal, MacroEvent, News
-from app.models.governance import Vote, Deliberation, PerformanceReview
+from app.models.agent import Agent, AgentDesk, AgentOffice
 from app.models.audit import AuditLog
 from app.models.config import SystemConfig
+from app.models.governance import Deliberation, PerformanceReview, Vote
+from app.models.market import MacroEvent, MarketData, News, Signal
+from app.models.portfolio import Portfolio, Position
 from app.models.strategy import Strategy
+from app.models.trading import Order, OrderAlgorithm, Trade
 
 __all__ = [
     "Agent",

@@ -1,7 +1,7 @@
 """Database configuration and session management."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import (
     AsyncEngine,
@@ -17,6 +17,32 @@ from app.core.config import settings
 class Base(DeclarativeBase):
     """Base class for all SQLAlchemy models."""
     pass
+
+
+# Import all models so they are registered with Base.metadata before create_all
+# This is done after Base class definition to avoid circular imports
+def _import_models() -> None:
+    """Import all models to register them with Base.metadata."""
+    from app.models import (  # noqa: F401
+        Agent,
+        AgentDesk,
+        AgentOffice,
+        AuditLog,
+        Deliberation,
+        MacroEvent,
+        MarketData,
+        News,
+        Order,
+        OrderAlgorithm,
+        PerformanceReview,
+        Portfolio,
+        Position,
+        Signal,
+        Strategy,
+        SystemConfig,
+        Trade,
+        Vote,
+    )
 
 
 _engine: AsyncEngine | None = None
@@ -65,6 +91,7 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 async def init_db() -> None:
     """Initialize database tables."""
+    _import_models()  # Ensure all models are registered
     async with get_engine().begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

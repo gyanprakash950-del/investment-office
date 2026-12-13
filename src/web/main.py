@@ -7,9 +7,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from src.config.settings import get_settings
-from src.web.api import router as api_router
-from src.web.websocket import router as ws_router
+from config.settings import get_settings
+from web.api import router as api_router
+from web.websocket import router as ws_router
 
 
 @asynccontextmanager

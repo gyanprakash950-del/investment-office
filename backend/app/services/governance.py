@@ -3,18 +3,22 @@
 import logging
 from datetime import datetime
 from typing import TYPE_CHECKING
-from sqlalchemy import select, and_, func
+
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models.governance import (
-    Vote, Deliberation, PerformanceReview,
-    VoteType, VoteStatus, DeliberationType, DeliberationStatus,
-)
 from app.models.agent import Agent
+from app.models.governance import (
+    Deliberation,
+    DeliberationStatus,
+    PerformanceReview,
+    Vote,
+    VoteStatus,
+    VoteType,
+)
 from app.models.market import Signal
-from app.models.trading import Order
-from app.schemas.governance import VoteCreate, DeliberationCreate, DeliberationUpdate
+from app.schemas.governance import DeliberationCreate, DeliberationUpdate, VoteCreate
 
 if TYPE_CHECKING:
     from app.services.agent_manager import AgentManager

@@ -2,6 +2,6 @@
 
 from fastapi import APIRouter
 
-from src.web.api.routes import router
+from web.api.routes import router
 
 __all__ = ["router"]

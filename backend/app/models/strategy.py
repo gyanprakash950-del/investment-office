@@ -3,29 +3,28 @@
 import enum
 from datetime import datetime
 from typing import TYPE_CHECKING
+
 from sqlalchemy import (
-    String,
-    Integer,
-    Float,
-    Boolean,
-    DateTime,
-    ForeignKey,
-    Enum,
-    Index,
-    Text,
-    Numeric,
     JSON,
+    Boolean,
     CheckConstraint,
-    UniqueConstraint,
+    DateTime,
+    Enum,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from app.core.database import Base
 
 if TYPE_CHECKING:
     from app.models.agent import Agent
     from app.models.portfolio import Portfolio
-    from app.models.trading import Order, Trade
-    from app.models.market import Signal
 
 
 class StrategyType(str, enum.Enum):

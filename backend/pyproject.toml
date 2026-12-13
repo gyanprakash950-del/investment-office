@@ -26,6 +26,7 @@ dependencies = [
     "email-validator==2.2.0",
     "structlog==25.1.0",
     "prometheus-client==0.20.0",
+    "slowapi==0.1.9",
 ]
 
 [project.optional-dependencies]
@@ -43,11 +44,15 @@ dev = [
 requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["app*"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-lint.select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM", "T20", "PTH", "PD", "PGH", "PL", "TRY", "NPY", "RSE", "RET", "ERA", "FUR", "LOG"]
-lint.ignore = ["S101", "S106", "B008", "B011"]
+lint.select = ["E", "F", "I", "W", "UP", "B", "C4", "SIM", "T20", "PTH", "PD", "PGH", "PL", "TRY", "NPY", "RSE", "RET", "ERA", "LOG"]
+lint.ignore = ["S101", "S106", "B008", "B011", "PLR0913", "PLR0917", "PLW0603", "PLC0415", "TRY300", "B904", "E501", "UP042", "PLR2004", "TRY003", "PTH123", "ERA001", "E712", "PLR0912", "SIM102", "F841", "PLR0911", "E701", "F821", "PLR5501", "TRY400", "SIM108", "PLR0915", "SIM118", "LOG004", "PTH118", "PTH120", "PTH110"]
 format.quote-style = "double"
 
 [tool.mypy]

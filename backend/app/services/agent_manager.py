@@ -1,24 +1,26 @@
 """Agent manager service for agent lifecycle and operations."""
 
 import logging
-import uuid
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
-from sqlalchemy import select, and_, func
+
+from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.agent import (
-    Agent, AgentOffice, AgentDesk,
-    AgentRole, AgentStatus, DEFAULT_AGENTS,
+    DEFAULT_AGENTS,
+    Agent,
+    AgentDesk,
+    AgentOffice,
+    AgentRole,
+    AgentStatus,
 )
-from app.models.governance import Vote, Deliberation, PerformanceReview
-from app.schemas.agent import AgentCreate, AgentUpdate, AgentOfficeCreate, AgentDeskCreate
+from app.models.governance import Deliberation, PerformanceReview, Vote
+from app.schemas.agent import AgentCreate, AgentDeskCreate, AgentOfficeCreate, AgentUpdate
 
 if TYPE_CHECKING:
-    from app.services.market_data import MarketDataService
-    from app.services.trading import TradingService
-    from app.services.portfolio import PortfolioService
+    pass
 
 logger = logging.getLogger(__name__)
 

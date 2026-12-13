@@ -1,26 +1,22 @@
 """Market data service for fetching and caching market data."""
 
-import asyncio
 import logging
 from abc import ABC, abstractmethod
-from datetime import datetime, timedelta
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from typing import Any
-from dataclasses import dataclass
 
 import httpx
-import yfinance as yf
 import pandas as pd
-from tenacity import retry, stop_after_attempt, wait_exponential
+import yfinance as yf
 from asyncio_throttle import Throttler
-
-from sqlalchemy import select, and_
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from tenacity import retry, stop_after_attempt, wait_exponential
 
 from app.core.config import settings
-from app.models.market import MarketData, Signal, News, MacroEvent
-from app.models.agent import Agent
-from app.schemas.market import MarketDataResponse
+from app.models.market import MarketData
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +81,7 @@ class YahooProvider(DataProvider):
             # Check cache
             if symbol in self.cache:
                 cached_data, cached_time = self.cache[symbol]
-                if datetime.utcnow() - cached_time < self.cache_duration:
+                if datetime.now(UTC) - cached_time < self.cache_duration:
                     return cached_data
 
             try:
@@ -109,10 +105,10 @@ class YahooProvider(DataProvider):
                     change_pct=info.get("regularMarketChangePercent", 0),
                     high=info.get("regularMarketDayHigh", 0),
                     low=info.get("regularMarketDayLow", 0),
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.now(UTC),
                 )
 
-                self.cache[symbol] = (quote, datetime.utcnow())
+                self.cache[symbol] = (quote, datetime.now(UTC))
                 return quote
 
             except Exception as e:
@@ -141,10 +137,13 @@ class YahooProvider(DataProvider):
 
                 market_data_list = []
                 for idx, row in df.iterrows():
+                    ts = idx.to_pydatetime() if hasattr(idx, "to_pydatetime") else idx
+                    if ts.tzinfo is None:
+                        ts = ts.replace(tzinfo=UTC)
                     md = MarketData(
                         symbol=symbol,
                         exchange="NSE",
-                        timestamp=idx.to_pydatetime() if hasattr(idx, "to_pydatetime") else idx,
+                        timestamp=ts,
                         open_price=Decimal(str(row["Open"])),
                         high_price=Decimal(str(row["High"])),
                         low_price=Decimal(str(row["Low"])),
@@ -208,7 +207,7 @@ class NSEProvider(DataProvider):
         async with self.throttler:
             if symbol in self.cache:
                 cached_data, cached_time = self.cache[symbol]
-                if datetime.utcnow() - cached_time < self.cache_duration:
+                if datetime.now(UTC) - cached_time < self.cache_duration:
                     return cached_data
 
             try:
@@ -231,10 +230,10 @@ class NSEProvider(DataProvider):
                     change_pct=price_info.get("pChange", 0),
                     high=price_info.get("intraDayHighLow", {}).get("max", 0),
                     low=price_info.get("intraDayHighLow", {}).get("min", 0),
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.now(UTC),
                 )
 
-                self.cache[symbol] = (quote, datetime.utcnow())
+                self.cache[symbol] = (quote, datetime.now(UTC))
                 return quote
 
             except Exception as e:
@@ -266,10 +265,12 @@ class NSEProvider(DataProvider):
 
                 market_data_list = []
                 for item in data.get("data", []):
+                    ts = datetime.strptime(item["CH_TIMESTAMP"], "%d-%b-%Y")
+                    ts = ts.replace(tzinfo=UTC)
                     md = MarketData(
                         symbol=symbol,
                         exchange="NSE",
-                        timestamp=datetime.strptime(item["CH_TIMESTAMP"], "%d-%b-%Y"),
+                        timestamp=ts,
                         open_price=Decimal(str(item["CH_OPENING_PRICE"])),
                         high_price=Decimal(str(item["CH_TRADE_HIGH_PRICE"])),
                         low_price=Decimal(str(item["CH_TRADE_LOW_PRICE"])),
@@ -355,7 +356,7 @@ class AlphaVantageProvider(DataProvider):
                     change_pct=float(quote_data.get("10. change percent", "0%").rstrip("%")),
                     high=float(quote_data.get("03. high", 0)),
                     low=float(quote_data.get("04. low", 0)),
-                    timestamp=datetime.utcnow(),
+                    timestamp=datetime.now(UTC),
                 )
 
             except Exception as e:
@@ -400,6 +401,7 @@ class AlphaVantageProvider(DataProvider):
                 market_data_list = []
                 for date_str, values in data[time_series_key[0]].items():
                     dt = datetime.strptime(date_str, "%Y-%m-%d %H:%M:%S" if av_interval == "intraday" else "%Y-%m-%d")
+                    dt = dt.replace(tzinfo=UTC)
                     if dt < start or dt > end:
                         continue
 
@@ -451,6 +453,207 @@ class AlphaVantageProvider(DataProvider):
                 return []
 
 
+class CoinGeckoProvider(DataProvider):
+    """CoinGecko free API for crypto data."""
+
+    def __init__(self, throttler: Throttler):
+        self.throttler = throttler
+        self.base_url = "https://api.coingecko.com/api/v3"
+        self.client = httpx.AsyncClient(timeout=30.0)
+        self.cache: dict[str, tuple[QuoteData, datetime]] = {}
+        self.cache_duration = timedelta(seconds=60)
+
+    async def close(self):
+        await self.client.aclose()
+
+    async def _map_symbol(self, symbol: str) -> str:
+        """Map trading symbol to CoinGecko ID."""
+        symbol_map = {
+            "BTC": "bitcoin", "ETH": "ethereum", "BNB": "binancecoin",
+            "SOL": "solana", "ADA": "cardano", "XRP": "ripple",
+            "DOGE": "dogecoin", "MATIC": "matic-network", "DOT": "polkadot",
+            "AVAX": "avalanche-2", "LINK": "chainlink", "UNI": "uniswap",
+            "ATOM": "cosmos", "NEAR": "near", "ARB": "arbitrum",
+            "OP": "optimism", "APT": "aptos", "SUI": "sui",
+            "INJ": "injective-protocol", "TIA": "celestia",
+            "RENDER": "render-token", "FET": "fetch-ai",
+            "WLD": "worldcoin-wld", "SEI": "sei-network",
+        }
+        return symbol_map.get(symbol.upper(), symbol.lower())
+
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=10))
+    async def get_quote(self, symbol: str) -> QuoteData | None:
+        async with self.throttler:
+            if symbol in self.cache:
+                cached_data, cached_time = self.cache[symbol]
+                if datetime.now(UTC) - cached_time < self.cache_duration:
+                    return cached_data
+
+            try:
+                coin_id = await self._map_symbol(symbol)
+                params = {"ids": coin_id, "vs_currencies": "usd", "include_24hr_change": "true", "include_24hr_vol": "true", "include_last_updated_at": "true"}
+                response = await self.client.get(f"{self.base_url}/simple/price", params=params)
+                response.raise_for_status()
+                data = response.json()
+
+                if coin_id not in data:
+                    return None
+
+                coin_data = data[coin_id]
+                price = coin_data.get("usd", 0)
+                change_24h = coin_data.get("usd_24h_change", 0)
+                volume_24h = coin_data.get("usd_24h_vol", 0)
+
+                quote = QuoteData(symbol=symbol.upper(), price=price, bid=price, ask=price, bid_size=0, ask_size=0, volume=int(volume_24h), change=price * change_24h / 100, change_pct=change_24h, high=price, low=price, timestamp=datetime.now(UTC))
+                self.cache[symbol] = (quote, datetime.now(UTC))
+                return quote
+
+            except Exception as e:
+                logger.error(f"Error fetching CoinGecko quote for {symbol}: {e}")
+                return None
+
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=10))
+    async def get_historical(self, symbol: str, start: datetime, end: datetime, interval: str = "1d") -> list[MarketData]:
+        async with self.throttler:
+            try:
+                coin_id = await self._map_symbol(symbol)
+                days = (end - start).days
+                days = min(days, 365)
+                params = {"vs_currency": "usd", "days": str(days), "interval": "daily" if interval == "1d" else "hourly"}
+                response = await self.client.get(f"{self.base_url}/coins/{coin_id}/market_chart", params=params)
+                response.raise_for_status()
+                data = response.json()
+
+                market_data_list = []
+                prices = data.get("prices", [])
+                volumes = data.get("total_volumes", [])
+
+                for i, (ts, price) in enumerate(prices):
+                    dt = datetime.fromtimestamp(ts / 1000, tz=UTC)
+                    if dt < start or dt > end: continue
+                    volume = int(volumes[i][1]) if i < len(volumes) else 0
+                    md = MarketData(symbol=symbol.upper(), exchange="COINGECKO", timestamp=dt, open_price=Decimal(str(price)), high_price=Decimal(str(price)), low_price=Decimal(str(price)), close_price=Decimal(str(price)), volume=volume, vwap=Decimal(str(price)), interval=interval, source="coingecko", is_adjusted=False)
+                    market_data_list.append(md)
+                return market_data_list
+
+            except Exception as e:
+                logger.error(f"Error fetching CoinGecko historical for {symbol}: {e}")
+                return []
+
+    async def search_symbols(self, query: str) -> list[dict[str, Any]]:
+        async with self.throttler:
+            try:
+                response = await self.client.get(f"{self.base_url}/search", params={"query": query})
+                response.raise_for_status()
+                data = response.json()
+                results = []
+                for coin in data.get("coins", [])[:10]:
+                    results.append({"symbol": coin.get("symbol", "").upper(), "name": coin.get("name", ""), "exchange": "COINGECKO", "type": "crypto"})
+                return results
+            except Exception as e:
+                logger.error(f"Error searching CoinGecko symbols: {e}")
+                return []
+
+
+class BinanceProvider(DataProvider):
+    """Binance public API for crypto data."""
+
+    def __init__(self, throttler: Throttler):
+        self.throttler = throttler
+        self.base_url = "https://api.binance.com/api/v3"
+        self.client = httpx.AsyncClient(timeout=30.0)
+        self.cache: dict[str, tuple[QuoteData, datetime]] = {}
+        self.cache_duration = timedelta(seconds=30)
+
+    async def close(self):
+        await self.client.aclose()
+
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=10))
+    async def get_quote(self, symbol: str) -> QuoteData | None:
+        async with self.throttler:
+            if symbol in self.cache:
+                cached_data, cached_time = self.cache[symbol]
+                if datetime.now(UTC) - cached_time < self.cache_duration:
+                    return cached_data
+
+            try:
+                binance_symbol = f"{symbol.upper()}USDT"
+                response = await self.client.get(f"{self.base_url}/ticker/24hr", params={"symbol": binance_symbol})
+                response.raise_for_status()
+                data = response.json()
+
+                book_response = await self.client.get(f"{self.base_url}/depth", params={"symbol": binance_symbol, "limit": 5})
+                book_response.raise_for_status()
+                book_data = book_response.json()
+
+                bid = float(book_data["bids"][0][0]) if book_data["bids"] else 0
+                ask = float(book_data["asks"][0][0]) if book_data["asks"] else 0
+                bid_size = float(book_data["bids"][0][1]) if book_data["bids"] else 0
+                ask_size = float(book_data["asks"][0][1]) if book_data["asks"] else 0
+
+                price = float(data["lastPrice"])
+                change_24h = float(data["priceChangePercent"])
+                volume_24h = float(data["volume"])
+
+                quote = QuoteData(symbol=symbol.upper(), price=price, bid=bid, ask=ask, bid_size=int(bid_size), ask_size=int(ask_size), volume=int(volume_24h), change=price * change_24h / 100, change_pct=change_24h, high=float(data["highPrice"]), low=float(data["lowPrice"]), timestamp=datetime.now(UTC))
+                self.cache[symbol] = (quote, datetime.now(UTC))
+                return quote
+
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code == 400: logger.warning(f"Symbol {symbol} not found on Binance")
+                else: logger.error(f"Error fetching Binance quote for {symbol}: {e}")
+                return None
+            except Exception as e:
+                logger.error(f"Error fetching Binance quote for {symbol}: {e}")
+                return None
+
+    @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=1, max=10))
+    async def get_historical(self, symbol: str, start: datetime, end: datetime, interval: str = "1d") -> list[MarketData]:
+        async with self.throttler:
+            try:
+                binance_symbol = f"{symbol.upper()}USDT"
+                interval_map = {"1m": "1m", "5m": "5m", "15m": "15m", "30m": "30m", "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w", "1M": "1M"}
+                binance_interval = interval_map.get(interval, "1d")
+                params = {"symbol": binance_symbol, "interval": binance_interval, "startTime": int(start.timestamp() * 1000), "endTime": int(end.timestamp() * 1000), "limit": 1000}
+                response = await self.client.get(f"{self.base_url}/klines", params=params)
+                response.raise_for_status()
+                data = response.json()
+
+                market_data_list = []
+                for kline in data:
+                    md = MarketData(symbol=symbol.upper(), exchange="BINANCE", timestamp=datetime.fromtimestamp(kline[0] / 1000, tz=UTC), open_price=Decimal(str(kline[1])), high_price=Decimal(str(kline[2])), low_price=Decimal(str(kline[3])), close_price=Decimal(str(kline[4])), volume=int(float(kline[5])), vwap=Decimal(str((float(kline[2]) + float(kline[3]) + float(kline[4])) / 3)), interval=interval, source="binance", is_adjusted=False)
+                    market_data_list.append(md)
+                return market_data_list
+
+            except httpx.HTTPStatusError as e:
+                if e.response.status_code == 400: logger.warning(f"Symbol {symbol} not found on Binance")
+                else: logger.error(f"Error fetching Binance historical for {symbol}: {e}")
+                return []
+            except Exception as e:
+                logger.error(f"Error fetching Binance historical for {symbol}: {e}")
+                return []
+
+    async def search_symbols(self, query: str) -> list[dict[str, Any]]:
+        async with self.throttler:
+            try:
+                response = await self.client.get(f"{self.base_url}/exchangeInfo")
+                response.raise_for_status()
+                data = response.json()
+                results = []
+                query_upper = query.upper()
+                for symbol_info in data.get("symbols", []):
+                    if symbol_info.get("status") != "TRADING": continue
+                    base_asset = symbol_info.get("baseAsset", "")
+                    quote_asset = symbol_info.get("quoteAsset", "")
+                    if quote_asset == "USDT" and (query_upper in base_asset or query_upper in symbol_info.get("symbol", "")):
+                        results.append({"symbol": base_asset, "name": base_asset, "exchange": "BINANCE", "type": "crypto"})
+                        if len(results) >= 10: break
+                return results
+            except Exception as e:
+                logger.error(f"Error searching Binance symbols: {e}")
+                return []
+
+
 class MarketDataService:
     """Main market data service coordinating multiple providers."""
 
@@ -462,6 +665,8 @@ class MarketDataService:
         self.providers: dict[str, DataProvider] = {
             "yahoo": YahooProvider(self.throttler),
             "nse": NSEProvider(self.throttler),
+            "coingecko": CoinGeckoProvider(self.throttler),
+            "binance": BinanceProvider(self.throttler),
         }
 
         if settings.alpha_vantage_api_key:
@@ -477,7 +682,12 @@ class MarketDataService:
 
     async def get_quote(self, symbol: str, provider: str | None = None) -> QuoteData | None:
         """Get real-time quote for a symbol."""
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.info(f"get_quote called: symbol={symbol}, provider={provider}, primary={settings.primary_data_provider}")
+        logger.info(f"Available providers: {list(self.providers.keys())}")
         prov = self.providers.get(provider or settings.primary_data_provider, self.primary_provider)
+        logger.info(f"Selected provider: {type(prov).__name__}")
         return await prov.get_quote(symbol)
 
     async def get_historical(
@@ -509,8 +719,6 @@ class MarketDataService:
 
     async def save_market_data(self, market_data: list[MarketData]) -> int:
         """Save market data to database with upsert."""
-        from sqlalchemy.dialects.postgresql import insert as pg_insert
-        from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
         saved = 0
         for md in market_data:
@@ -533,7 +741,7 @@ class MarketDataService:
                 existing.close_price = md.close_price
                 existing.volume = md.volume
                 existing.vwap = md.vwap
-                existing.updated_at = datetime.utcnow()
+                existing.updated_at = datetime.now(UTC)
             else:
                 self.session.add(md)
                 saved += 1
@@ -549,12 +757,12 @@ class MarketDataService:
         result = await self.session.execute(stmt)
         return result.scalar_one_or_none()
 
-    async def calculate_technical_indicators(self, symbol: str, lookback_days: int = 200) -> dict[str, float]:
+    async def calculate_technical_indicators(self, symbol: str, lookback_days: int = 200, provider: str | None = None) -> dict[str, float]:
         """Calculate technical indicators for a symbol."""
-        end = datetime.utcnow()
+        end = datetime.now(UTC)
         start = end - timedelta(days=lookback_days)
 
-        historical = await self.get_historical(symbol, start, end, "1d")
+        historical = await self.get_historical(symbol, start, end, "1d", provider=provider)
         if len(historical) < 20:
             return {}
 
@@ -620,7 +828,8 @@ class MarketDataService:
 
     async def update_market_data_job(self) -> dict[str, int]:
         """Background job to update market data for all tracked symbols."""
-        from sqlalchemy import select, distinct
+        from sqlalchemy import distinct, select
+
         from app.models.portfolio import Position
 
         # Get unique symbols from positions
@@ -631,13 +840,17 @@ class MarketDataService:
         # Add major indices
         symbols.extend(["NIFTY50", "BANKNIFTY", "SENSEX", "NIFTYIT", "NIFTYPHARMA"])
 
+        # Add major crypto symbols
+        crypto_symbols = ["BTC", "ETH", "BNB", "SOL", "ADA", "XRP", "DOGE", "MATIC", "DOT", "AVAX", "LINK", "UNI", "ATOM", "NEAR"]
+        symbols.extend(crypto_symbols)
+
         updated = 0
         errors = 0
 
         for symbol in symbols:
             try:
                 # Get latest data
-                end = datetime.utcnow()
+                end = datetime.now(UTC)
                 start = end - timedelta(days=5)
 
                 data = await self.get_historical(symbol, start, end, "1d")

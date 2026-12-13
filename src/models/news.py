@@ -7,7 +7,7 @@ from typing import Annotated, Optional
 from sqlalchemy import DateTime, Enum as SQLEnum, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.models.base import Base, created_at
+from models.base import Base, created_at
 
 
 class NewsCategory(str, enum.Enum):
