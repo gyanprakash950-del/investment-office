@@ -274,3 +274,5 @@ Personal use only. Not for public distribution.
 ---
 
 Built with Python, FastAPI, SQLAlchemy 2.0, APScheduler, python-telegram-bot
+
+build with love
